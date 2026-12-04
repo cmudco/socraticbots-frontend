@@ -47,9 +47,33 @@ import { ThinkingDots, VoiceActivityBars } from '@/components/VoiceExam/indicato
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-import { PipecatProcessingStage, PipecatVoiceMessage } from '@/types/pipecat';
-import { VoiceAgent, VoiceProvider, VoiceTurnMode } from '@/types/voiceAgent';
+import { PipecatProcessingStage, PipecatVoiceMessage, SttProvider } from '@/types/pipecat';
+import {
+  VoiceAgent,
+  VoiceProvider,
+  VoiceRuntime,
+  VoiceSttProvider,
+  VoiceTurnMode,
+} from '@/types/voiceAgent';
 import { VoiceDiagnosticKind, VoiceDiagnosticStage } from '@/types/voiceDiagnostics';
+
+/** Late lines (Gemini Live sends the student's words after the reply starts) go where they were said. */
+const insertByTimeInCall = (
+  messages: TranscriptMessage[],
+  message: TranscriptMessage
+): TranscriptMessage[] => {
+  const at = message.timeInCallSecs;
+  if (at === undefined) return [...messages, message];
+  let index = messages.length;
+  while (index > 0 && (messages[index - 1].timeInCallSecs ?? -Infinity) > at) index -= 1;
+  return [...messages.slice(0, index), message, ...messages.slice(index)];
+};
+
+const STT_BADGES: Record<SttProvider, string> = {
+  mistral: 'Voxtral STT',
+  gemini: 'Gemini STT',
+  whisper: 'Whisper STT',
+};
 
 interface VoiceInterfaceProps {
   agent: VoiceAgent;
@@ -118,8 +142,8 @@ const LIVE_STATE_META: Record<
   listening: {
     label: 'Your turn — listening',
     caption: 'Speak naturally — your words stream in live.',
-    tint: 'bg-chart-2/10',
-    iconWrap: 'border-chart-2/30 bg-chart-2/10 text-chart-2',
+    tint: 'bg-primary/5',
+    iconWrap: 'border-primary/30 bg-primary/10 text-primary',
   },
   connecting: {
     label: 'Connecting',
@@ -193,7 +217,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
   const transcriptScrollRef = useRef<HTMLDivElement | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
   const shouldAutoScrollTranscriptRef = useRef(true);
-  const lastUserFinalAtRef = useRef<number | null>(null);
+  const studentStoppedAtRef = useRef<number | null>(null);
   const handleEndRef = useRef<
     ((endedReason?: string, options?: EndSessionOptions) => Promise<void>) | null
   >(null);
@@ -278,6 +302,11 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
   const handlePipecatMessage = useCallback(
     (message: PipecatVoiceMessage) => {
       receiveFeedback(message);
+      // Replies are timed from when the student stops talking. Their transcript
+      // can arrive after the reply already started (Gemini Live), so it can't anchor this.
+      if (message.type === 'voice_stage' && message.voiceStage === 'transcribing') {
+        studentStoppedAtRef.current = Date.now();
+      }
       if (message.type === 'runtime_ready') {
         setPushToTalk(message.turnMode === VoiceTurnMode.PushToTalk);
       }
@@ -326,9 +355,9 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
               }
             : null
         );
-        if (lastUserFinalAtRef.current) {
-          setLastResponseGapMs(Date.now() - lastUserFinalAtRef.current);
-          lastUserFinalAtRef.current = null;
+        if (studentStoppedAtRef.current) {
+          setLastResponseGapMs(Date.now() - studentStoppedAtRef.current);
+          studentStoppedAtRef.current = null;
         }
         return;
       }
@@ -373,11 +402,6 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
       if (!content) return;
       const role = message.role === 'user' ? 'user' : 'agent';
 
-      if (message.type === 'transcript_update' && role === 'user' && message.isFinal) {
-        lastUserFinalAtRef.current = Date.now();
-        setIsProcessingResponse(true);
-      }
-
       if (message.type === 'transcript_update' && message.turnId) {
         setMessages(prev => {
           const existingIndex = prev.findIndex(
@@ -393,7 +417,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
           };
 
           if (existingIndex === -1) {
-            return [...prev, updatedMessage];
+            return insertByTimeInCall(prev, updatedMessage);
           }
 
           return prev.map((item, index) => (index === existingIndex ? updatedMessage : item));
@@ -456,6 +480,13 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
 
   // Mistral always runs through the full-duplex Pipecat runtime.
   const isMistral = agent.voiceProvider === VoiceProvider.MistralVoice;
+  // Before the runtime reports in, show what the agent is configured for.
+  const isGeminiLive = (feedback.runtime ?? agent.voiceRuntime) === VoiceRuntime.GeminiLive;
+  const sttEngine: SttProvider = feedback.runtime
+    ? feedback.provider
+    : agent.voiceSttProvider === VoiceSttProvider.Gemini
+      ? 'gemini'
+      : 'mistral';
 
   const stopTimer = useCallback(() => {
     if (timerIntervalRef.current) {
@@ -558,7 +589,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
       setProcessingStage(null);
       setLastResponseGapMs(null);
       setLastReplyLatency(null);
-      lastUserFinalAtRef.current = null;
+      studentStoppedAtRef.current = null;
 
       // Permission is resolved before creating an attempt. This stream transfers
       // to the runtime hook instead of requesting microphone access twice.
@@ -983,22 +1014,30 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
             <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
               Voice assignment
             </span>
-            {isMistral && (
-              <>
+            {isMistral &&
+              (isGeminiLive ? (
                 <Badge
                   variant="outline"
                   className="bg-card/80 text-foreground border-border/80 px-3 py-1 font-medium whitespace-nowrap"
                 >
-                  Voxtral STT
+                  Gemini Live
                 </Badge>
-                <Badge
-                  variant="outline"
-                  className="bg-card/80 text-foreground border-border/80 px-3 py-1 font-medium whitespace-nowrap"
-                >
-                  Kokoro TTS
-                </Badge>
-              </>
-            )}
+              ) : (
+                <>
+                  <Badge
+                    variant="outline"
+                    className="bg-card/80 text-foreground border-border/80 px-3 py-1 font-medium whitespace-nowrap"
+                  >
+                    {STT_BADGES[sttEngine]}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className="bg-card/80 text-foreground border-border/80 px-3 py-1 font-medium whitespace-nowrap"
+                  >
+                    Kokoro TTS
+                  </Badge>
+                </>
+              ))}
           </div>
           <h2 className="text-foreground truncate text-2xl font-semibold tracking-tight sm:text-3xl">
             {agent.examTitle || agent.name}
@@ -1049,7 +1088,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
               <div
                 className={cn(
                   'animate-in fade-in flex shrink-0 items-center gap-2 text-xs font-medium duration-200',
-                  agentIsSpeaking ? 'text-primary' : 'text-chart-2'
+                  agentIsSpeaking ? 'text-foreground' : 'text-primary'
                 )}
               >
                 <VoiceActivityBars active fast={agentIsSpeaking} className="h-3.5" />
@@ -1072,7 +1111,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
                   </>
                 ) : hasOpenSession ? (
                   <>
-                    <VoiceActivityBars active className="text-chart-2 h-5 w-7" />
+                    <VoiceActivityBars active className="text-primary h-5 w-7" />
                     <p className="text-muted-foreground text-sm">
                       You&apos;re live — the agent will greet you in a moment.
                     </p>
@@ -1115,7 +1154,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
                         <span
                           className={cn(
                             'text-[11px] font-semibold tracking-wider uppercase',
-                            isUser ? 'text-chart-2' : 'text-primary'
+                            isUser ? 'text-primary' : 'text-muted-foreground'
                           )}
                         >
                           {isUser ? 'You' : 'Agent'}
@@ -1134,7 +1173,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
                         className={cn(
                           'text-foreground max-w-[88%] rounded-lg border px-4 py-2.5 text-[15px] leading-7 whitespace-pre-wrap shadow-xs transition-opacity duration-300',
                           isUser
-                            ? 'border-chart-2/25 bg-chart-2/10 rounded-tr-sm'
+                            ? 'border-primary/25 bg-primary/10 rounded-tr-sm'
                             : 'border-border bg-muted/40 rounded-tl-sm',
                           isInterim && 'opacity-70'
                         )}
@@ -1152,7 +1191,7 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
                 })}
                 {isProcessingResponse && (
                   <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-col items-start gap-1 duration-300">
-                    <span className="text-primary px-1 text-[11px] font-semibold tracking-wider uppercase">
+                    <span className="text-muted-foreground px-1 text-[11px] font-semibold tracking-wider uppercase">
                       Agent
                     </span>
                     <div className="border-border bg-muted/40 flex items-center gap-2.5 rounded-lg rounded-tl-sm border px-4 py-3 shadow-xs">

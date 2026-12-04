@@ -50,13 +50,18 @@ import StudentAttemptsPanel from '@/components/voice-agents/StudentAttemptsPanel
 import {
   AIConfigSection,
   AdvancedSettingsSection,
+  AssignmentRuntimeSection,
   BasicInfoSection,
   ExamConfigSection,
-  MistralAdvancedSection,
-  ProviderSection,
 } from '@/components/voice-agents/sections';
 
-import { AgentStatus, VoiceProvider, VoiceTurnMode } from '@/types/voiceAgent';
+import {
+  AgentStatus,
+  VoiceProvider,
+  VoiceRuntime,
+  VoiceSttProvider,
+  VoiceTurnMode,
+} from '@/types/voiceAgent';
 
 const VoiceAgentDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -323,11 +328,10 @@ const VoiceAgentDetail: React.FC = () => {
       {/* Content */}
       {isEditing ? (
         <div className="space-y-6">
-          <ProviderSection />
           <BasicInfoSection showAccessCode={canManageAccess} />
           <ExamConfigSection />
           <AIConfigSection />
-          <MistralAdvancedSection />
+          <AssignmentRuntimeSection />
           <AdvancedSettingsSection collapsible defaultOpen />
 
           {/* Actions */}
@@ -441,10 +445,21 @@ const VoiceAgentDetail: React.FC = () => {
                   )}
                   {agent.voiceProvider === VoiceProvider.MistralVoice && (
                     <div>
-                      <dt className="text-muted-foreground text-sm">Examiner Voice</dt>
-                      <dd className="text-foreground">{examinerVoice?.label ?? 'Default'}</dd>
+                      <dt className="text-muted-foreground text-sm">Runtime</dt>
+                      <dd className="text-foreground">
+                        {agent.voiceRuntime === VoiceRuntime.GeminiLive
+                          ? 'Gemini Live'
+                          : `Standard · ${agent.voiceSttProvider === VoiceSttProvider.Gemini ? 'Gemini' : 'Voxtral'} speech-to-text`}
+                      </dd>
                     </div>
                   )}
+                  {agent.voiceProvider === VoiceProvider.MistralVoice &&
+                    agent.voiceRuntime !== VoiceRuntime.GeminiLive && (
+                      <div>
+                        <dt className="text-muted-foreground text-sm">Examiner Voice</dt>
+                        <dd className="text-foreground">{examinerVoice?.label ?? 'Default'}</dd>
+                      </div>
+                    )}
                   {agent.voiceProvider === VoiceProvider.ElevenLabs && (
                     <div>
                       <dt className="text-muted-foreground text-sm">Voice ID</dt>
