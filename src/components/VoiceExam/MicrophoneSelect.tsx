@@ -76,7 +76,7 @@ export function MicrophoneSelect({
       </Select>
 
       {notice && (
-        <div className="border-chart-2/30 bg-chart-2/10 animate-in fade-in slide-in-from-top-1 flex items-start gap-2 rounded-md border px-3 py-2 text-xs duration-200">
+        <div className="border-primary/30 bg-primary/10 animate-in fade-in slide-in-from-top-1 flex items-start gap-2 rounded-md border px-3 py-2 text-xs duration-200">
           <span className="text-foreground flex-1">{notice.message}</span>
           {notice.undoDeviceId !== null && (
             <button

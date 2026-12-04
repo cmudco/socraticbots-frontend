@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { PipecatVoiceMessage, SttProvider } from '@/types/pipecat';
 
 /**
- * STT Lab — isolated mic → runtime → Voxtral test bench.
+ * STT Lab — isolated mic → runtime → speech-to-text test bench.
  *
  * When someone reports gibberish / wrong-language / missing transcriptions,
  * this page removes every other variable: no exam, no LLM, no TTS. Pick a
@@ -63,6 +63,18 @@ interface ServerLevels {
 const MAX_CONSOLE_ENTRIES = 400;
 /** The runtime offsets backup batch ids so they never collide with live turn ids. */
 const BACKUP_TURN_ID_OFFSET = 1_000_000;
+
+const PROVIDER_OPTIONS: { value: SttProvider; label: string }[] = [
+  { value: 'mistral', label: 'Mistral realtime' },
+  { value: 'gemini', label: 'Gemini realtime' },
+  { value: 'whisper', label: 'Self-hosted Whisper (after each pause)' },
+];
+
+const ENGINE_NAMES: Record<SttProvider, string> = {
+  mistral: 'Mistral',
+  gemini: 'Gemini',
+  whisper: 'Whisper',
+};
 
 const turnLabel = (turnId: number) =>
   turnId >= BACKUP_TURN_ID_OFFSET ? `backup ${turnId - BACKUP_TURN_ID_OFFSET}` : `turn ${turnId}`;
@@ -243,8 +255,9 @@ const SttLab = () => {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Speech-to-Text Lab</h1>
         <p className="text-muted-foreground text-sm">
-          Isolated mic → runtime → Mistral or self-hosted Whisper. No assignment, no AI agent — just
-          your voice and the transcription engine, with every level, event, and error visible.
+          Isolated mic → runtime → Mistral, Gemini or self-hosted Whisper. No assignment, no AI
+          agent — just your voice and the transcription engine, with every level, event, and error
+          visible.
         </p>
         <details className="bg-card rounded-lg border">
           <summary className="cursor-pointer px-4 py-2 text-sm font-medium">
@@ -268,10 +281,10 @@ const SttLab = () => {
               copy them into the bug report.
             </p>
             <p>
-              <b className="text-foreground">Transcript chips:</b> <b>language</b> is what Voxtral
-              believes it heard (wrong language = that turn's text is suspect); the <b>ms value</b>{' '}
-              measures Mistral’s final text after you stopped talking. For Whisper it measures batch
-              queueing to final text; recovery before queueing is not included.
+              <b className="text-foreground">Transcript chips:</b> <b>language</b> is what the
+              engine believes it heard (wrong language = that turn's text is suspect); the{' '}
+              <b>ms value</b> measures the final text after you stopped talking. For Whisper it
+              measures batch queueing to final text; recovery before queueing is not included.
             </p>
           </div>
         </details>
@@ -284,19 +297,21 @@ const SttLab = () => {
             className="bg-background rounded border p-2"
             value={selectedProvider}
             disabled={starting || live}
-            onChange={event =>
-              setSelectedProvider(event.target.value === 'whisper' ? 'whisper' : 'mistral')
-            }
+            onChange={event => {
+              const choice = PROVIDER_OPTIONS.find(option => option.value === event.target.value);
+              setSelectedProvider(choice?.value ?? 'mistral');
+            }}
           >
-            <option value="mistral">Mistral realtime</option>
-            <option value="whisper">Self-hosted Whisper (after each pause)</option>
+            {PROVIDER_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </label>
         {live ? (
           <div className="space-y-2">
-            <p className="text-sm">
-              Selected engine: {feedback.provider === 'whisper' ? 'Whisper' : 'Mistral'}
-            </p>
+            <p className="text-sm">Selected engine: {ENGINE_NAMES[feedback.provider]}</p>
             {recognitionMs !== null ? (
               <p className="text-sm">
                 Last backup request: {recognitionMs} ms (request to result; excludes queue wait)
@@ -412,7 +427,7 @@ const SttLab = () => {
                 <div className="text-muted-foreground flex gap-2 font-mono text-[11px]">
                   <span>{turnLabel(turn.turnId)}</span>
                   {turn.isFinal && (
-                    <span title="Language Voxtral believes it heard — if this is not your language, that turn's text is suspect">
+                    <span title="Language the engine believes it heard — if this is not your language, that turn's text is suspect">
                       language: {turn.language ?? 'auto (not reported)'}
                     </span>
                   )}
