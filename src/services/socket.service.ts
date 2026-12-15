@@ -10,11 +10,13 @@
  * - Fire-and-forget pattern with optional callbacks (no Promises)
  *
  * Authentication Modes:
- * - JWT Token (authenticated users): connectWithToken(token)
+ * - JWT (authenticated users): connectSignedIn(), a fresh token per attempt
  * - Session ID (public bots): connectWithSession(sessionId, conversationId)
  */
 import { type SocketAuth, getSocketOptions, getSocketUrl } from '@/config/socket.config';
 import { Socket, io } from 'socket.io-client';
+
+import { socketAuth } from '@/utils/authTokens';
 
 import type {
   ClientToServerEvents,
@@ -56,11 +58,9 @@ class SocketService {
   // Connection Methods
   // ──────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Connect with JWT token (for authenticated users)
-   */
-  connectWithToken(token: string): void {
-    this.connect({ token });
+  /** Connect as the signed-in user; each (re)connection asks for a fresh token. */
+  connectSignedIn(): void {
+    this.connect(socketAuth);
   }
 
   /**
@@ -102,7 +102,7 @@ class SocketService {
 
       // Re-subscribe to all tracked conversations on reconnect (only for JWT auth)
       // Public bots are auto-subscribed on connect, so they don't need this
-      if ('token' in auth) {
+      if (typeof auth === 'function') {
         this.subscriptions.forEach(convId => {
           this.subscribeInternal(convId);
         });

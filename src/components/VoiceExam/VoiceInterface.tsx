@@ -37,6 +37,7 @@ import {
   voiceErrorMessage,
 } from '@/lib/voiceLifecycle';
 
+import { sessionEmail } from '@/utils/authTokens';
 import { formatTimeInCall } from '@/utils/formatters';
 
 import BackupSpeechControl from '@/components/VoiceExam/BackupSpeechControl';
@@ -510,17 +511,11 @@ export function VoiceInterface({ agent, onComplete, onAlreadyAttempted }: VoiceI
     const startup = ++startupRef.current;
     diagnosticsRef.current?.finish();
     // Do not replay one user's evidence under another account after logout.
-    const readAuthToken = () => {
-      try {
-        return localStorage.getItem('access_token');
-      } catch {
-        return null;
-      }
-    };
-    const authToken = readAuthToken();
+    // The email, not the token: tokens rotate hourly during a long session.
+    const signedInAs = sessionEmail();
     const diagnostics = new VoiceBrowserDiagnostics({
       publish: async body => {
-        if (!authToken || readAuthToken() !== authToken) return;
+        if (!signedInAs || sessionEmail() !== signedInAs) return;
         await voiceAgentService.reportBrowserDiagnostics(agent.id, body);
       },
       breadcrumb: (event, attemptId) =>

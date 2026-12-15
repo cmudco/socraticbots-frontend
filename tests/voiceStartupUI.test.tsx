@@ -61,7 +61,9 @@ const agent = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  vi.stubGlobal('localStorage', { getItem: () => 'test-token' });
+  // A signed-in session: diagnostics are kept to the account that started the call.
+  const signedIn = `h.${btoa(JSON.stringify({ email: 'student@example.com' }))}.s`;
+  vi.stubGlobal('localStorage', { getItem: () => signedIn });
   mocks.report.mockResolvedValue(undefined);
   mocks.sessionStatus.mockResolvedValue({ status: 'completed' });
   mocks.status = 'disconnected';

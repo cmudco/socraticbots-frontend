@@ -12,7 +12,8 @@
 // Types
 // ════════════════════════════════════════════════════════════════════════════
 
-export type SocketAuthJWT = { token: string };
+/** Signed-in users: asked for a fresh token on every connection attempt. */
+export type SocketAuthJWT = (callback: (data: object) => void) => void;
 export type SocketAuthSession = { sessionId: string; conversationId: string };
 export type SocketAuth = SocketAuthJWT | SocketAuthSession;
 

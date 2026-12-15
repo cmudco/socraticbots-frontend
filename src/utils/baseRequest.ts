@@ -3,6 +3,7 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import config from '@/lib/config';
 
+import { accessToken, refreshSession } from './authTokens';
 import { getErrorMessage } from './errorHandler';
 
 const BASE_URL = config.apiUrl;
@@ -28,6 +29,23 @@ export class ApiRequestError extends Error {
     this.name = 'ApiRequestError';
   }
 }
+
+const isUnauthorized = (error: unknown): boolean =>
+  error instanceof AxiosError && error.response?.status === 401;
+
+// A token can be refused before it expires (clock skew, a revoked session), so
+// a 401 earns one renewal and retry; a second 401 means the session is over.
+const sendSignedIn = async (
+  send: (token: string | null) => Promise<AxiosResponse>
+): Promise<AxiosResponse> => {
+  const token = await accessToken();
+  try {
+    return await send(token);
+  } catch (error) {
+    if (!isUnauthorized(error)) throw error;
+    return send(await refreshSession(token));
+  }
+};
 
 interface BlobResponse {
   blob: Blob;
@@ -62,24 +80,16 @@ export async function baseRequest<T>({
     timeout: timeoutMs,
   };
 
-  if (includeAuthToken) {
-    try {
-      const authToken = localStorage.getItem('access_token');
-
-      if (authToken) {
-        axiosOptions.headers = {
-          ...axiosOptions.headers,
-          Authorization: `Bearer ${authToken}`,
-        };
-      }
-    } catch (error) {
-      console.error('Error retrieving auth token:', error);
-      throw new Error('Authentication error');
-    }
-  }
+  const send = (token: string | null): Promise<AxiosResponse> =>
+    axios({
+      ...axiosOptions,
+      headers: token
+        ? { ...axiosOptions.headers, Authorization: `Bearer ${token}` }
+        : axiosOptions.headers,
+    });
 
   try {
-    const response: AxiosResponse = await axios(axiosOptions);
+    const response = includeAuthToken ? await sendSignedIn(send) : await send(null);
 
     if (responseType === 'blob') {
       const contentDisposition = response.headers['content-disposition'];
@@ -96,10 +106,6 @@ export async function baseRequest<T>({
 
     return response.data as T;
   } catch (error) {
-    if (error instanceof AxiosError && error.response?.status === 401) {
-      // Handle 401 errors if needed
-    }
-
     const errorMessage = getErrorMessage(error);
     const response = error instanceof AxiosError ? error.response : undefined;
     throw new ApiRequestError(

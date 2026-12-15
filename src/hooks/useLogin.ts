@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { authService } from '@/services/auth.service';
 
+import { clearTokens, saveTokens } from '@/utils/authTokens';
+
 import type { AuthTokens } from '@/types/auth';
 
 /**
@@ -15,9 +17,7 @@ export const useLogin = () => {
       authService.login(email, password),
     onSuccess: async (tokens: AuthTokens) => {
       try {
-        // Store tokens in localStorage
-        localStorage.setItem('access_token', tokens.access);
-        localStorage.setItem('refresh_token', tokens.refresh);
+        saveTokens(tokens);
 
         // Invalidate user info to trigger refetch with new token
         queryClient.invalidateQueries({ queryKey: ['userInfo'] });
@@ -28,9 +28,7 @@ export const useLogin = () => {
     },
     onError: error => {
       console.error('Login failed:', error);
-      // Clear any existing tokens on login failure
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
+      clearTokens();
     },
   });
 };

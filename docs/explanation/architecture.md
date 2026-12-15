@@ -92,13 +92,17 @@ backend, not by the route.
 1. `/login` posts credentials to `users/login/` on the Socratic Bots backend.
 2. The backend forwards them to DARE, gets DARE-issued JWTs, and creates its local user on first
    login.
-3. The frontend stores `access_token` and `refresh_token` in `localStorage` (`src/hooks/useLogin.ts`).
-   `src/utils/baseRequest.ts` sends `Authorization: Bearer <access_token>` on every REST call.
+3. The frontend stores `access_token` and `refresh_token` in `localStorage` through
+   `src/utils/authTokens.ts`, the one owner of the session. `src/utils/baseRequest.ts` sends
+   `Authorization: Bearer <access_token>` on every REST call.
 4. `ProtectedRoute` loads the current user (`useUserInfo`). If that fails, `/` shows the landing
    page and any other protected path redirects to `/login`.
 
-Token refresh is disabled (`authService.refreshToken` throws), so an expired access token sends the
-user back to login.
+DARE's access token lasts an hour. `accessToken()` renews it a minute before it lapses through
+`users/token/refresh/`, which the backend proxies to DARE; each renewal returns a new refresh token
+and DARE retires the old one. Tabs renew one at a time under a Web Lock, since a refresh token works
+once. A 401 earns one renewal and retry; only a refused refresh token ends the session. Signing out
+posts the refresh token to `users/logout/` so DARE revokes it.
 
 ### Chat
 
