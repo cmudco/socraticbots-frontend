@@ -23,6 +23,8 @@ vi.mock('@/services/voiceAgent.service', () => ({
     getSessionStatus: mocks.sessionStatus,
   },
 }));
+// Diagnostics are kept to the session that started the call.
+vi.mock('@/utils/authTokens', () => ({ currentSession: () => 'session-1' }));
 vi.mock('@/lib/sentry', () => ({ captureVoiceError: vi.fn(), recordVoiceEvent: vi.fn() }));
 vi.mock('@elevenlabs/react', () => ({ useConversation: () => ({ status: 'disconnected' }) }));
 vi.mock('@/hooks/queries/useVoiceAgents', () => ({
@@ -61,9 +63,6 @@ const agent = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  // A signed-in session: diagnostics are kept to the account that started the call.
-  const signedIn = `h.${btoa(JSON.stringify({ email: 'student@example.com' }))}.s`;
-  vi.stubGlobal('localStorage', { getItem: () => signedIn });
   mocks.report.mockResolvedValue(undefined);
   mocks.sessionStatus.mockResolvedValue({ status: 'completed' });
   mocks.status = 'disconnected';

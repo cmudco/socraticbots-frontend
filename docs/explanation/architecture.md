@@ -92,17 +92,20 @@ backend, not by the route.
 1. `/login` posts credentials to `users/login/` on the Socratic Bots backend.
 2. The backend forwards them to DARE, gets DARE-issued JWTs, and creates its local user on first
    login.
-3. The frontend stores `access_token` and `refresh_token` in `localStorage` through
-   `src/utils/authTokens.ts`, the one owner of the session. `src/utils/baseRequest.ts` sends
-   `Authorization: Bearer <access_token>` on every REST call.
+3. The backend keeps the refresh token in its HttpOnly `socratic_refresh` cookie. The frontend holds
+   the access token in memory, in `src/utils/authTokens.ts`, the one owner of the session;
+   `localStorage` has only a random session id. `src/utils/baseRequest.ts` sends
+   `Authorization: Bearer <access token>` on every REST call.
 4. `ProtectedRoute` loads the current user (`useUserInfo`). If that fails, `/` shows the landing
    page and any other protected path redirects to `/login`.
 
-DARE's access token lasts an hour. `accessToken()` renews it a minute before it lapses through
-`users/token/refresh/`, which the backend proxies to DARE; each renewal returns a new refresh token
-and DARE retires the old one. Tabs renew one at a time under a Web Lock, since a refresh token works
-once. A 401 earns one renewal and retry; only a refused refresh token ends the session. Signing out
-posts the refresh token to `users/logout/` so DARE revokes it.
+DARE's access token lasts 15 minutes, and every page load starts with a renewal through
+`users/token/refresh/`, which the backend relays to DARE. A 401 earns one renewal and retry, unless the
+session that sent the request has ended or been replaced meanwhile. Wrap a request that starts a session
+in `signIn()`: sign-in, renewal and sign-out share one Web Lock across tabs, because each rewrites the
+cookie. `useSessionLifecycle` (`src/hooks/useSession.ts`) acts on the rest: a refused renewal clears the
+session, cached queries and socket and goes to login; a session another tab ended or replaced reloads the
+page; a sign-out the backend missed is retried on the next start.
 
 ### Chat
 

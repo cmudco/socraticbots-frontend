@@ -42,6 +42,7 @@ class AuthService {
       method: METHOD.POST,
       data: { email, password },
       includeAuthToken: false,
+      withCredentials: true,
     });
   }
 
