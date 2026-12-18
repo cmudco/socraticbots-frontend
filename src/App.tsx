@@ -1,6 +1,8 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
+import { useSessionLifecycle } from '@/hooks/useSession';
+
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import Layout from './components/layout/Layout';
 import ToastContainer from './components/ui/ToastContainer';
@@ -27,6 +29,8 @@ import VoiceAgentDetail from './pages/VoiceExams/VoiceAgentDetail';
 import { ThemeProvider } from './providers/ThemeProvider';
 
 const App: React.FC = () => {
+  useSessionLifecycle();
+
   return (
     <ThemeProvider>
       <BrowserRouter>

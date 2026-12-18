@@ -36,27 +36,13 @@ export interface RegistrationResponse {
 }
 
 class AuthService {
-  async validateToken(token: string): Promise<boolean> {
-    try {
-      await baseRequest({
-        url: 'users/token/verify/',
-        method: METHOD.POST,
-        data: { token },
-        includeAuthToken: false,
-      });
-      return true;
-    } catch (error) {
-      console.error('Token validation failed:', error);
-      return false;
-    }
-  }
-
   async login(email: string, password: string): Promise<AuthTokens> {
     return baseRequest<AuthTokens>({
       url: 'users/login/',
       method: METHOD.POST,
       data: { email, password },
       includeAuthToken: false,
+      withCredentials: true,
     });
   }
 
@@ -67,10 +53,6 @@ class AuthService {
       data: { email },
       includeAuthToken: false,
     });
-  }
-
-  async refreshToken(): Promise<AuthTokens> {
-    throw new Error('Token refresh is disabled');
   }
 
   async fetchUserProfile(): Promise<User> {

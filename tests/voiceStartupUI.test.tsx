@@ -23,6 +23,8 @@ vi.mock('@/services/voiceAgent.service', () => ({
     getSessionStatus: mocks.sessionStatus,
   },
 }));
+// Diagnostics are kept to the session that started the call.
+vi.mock('@/utils/authTokens', () => ({ currentSession: () => 'session-1' }));
 vi.mock('@/lib/sentry', () => ({ captureVoiceError: vi.fn(), recordVoiceEvent: vi.fn() }));
 vi.mock('@elevenlabs/react', () => ({ useConversation: () => ({ status: 'disconnected' }) }));
 vi.mock('@/hooks/queries/useVoiceAgents', () => ({
@@ -61,7 +63,6 @@ const agent = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  vi.stubGlobal('localStorage', { getItem: () => 'test-token' });
   mocks.report.mockResolvedValue(undefined);
   mocks.sessionStatus.mockResolvedValue({ status: 'completed' });
   mocks.status = 'disconnected';

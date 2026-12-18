@@ -15,10 +15,11 @@ import { useEffect } from 'react';
 
 import { useWebSocketStore } from '@/stores/core/websocketStore';
 
+import { hasSession } from '@/utils/authTokens';
+
 export const useSocketConnection = () => {
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
+    if (!hasSession()) {
       return;
     }
 
@@ -27,7 +28,7 @@ export const useSocketConnection = () => {
 
     // Only connect if not already connected or connecting
     if (!isConnected && !isConnecting) {
-      connect(token);
+      connect();
     }
 
     // Cleanup on unmount only

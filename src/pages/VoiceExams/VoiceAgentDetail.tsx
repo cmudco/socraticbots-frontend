@@ -23,6 +23,7 @@ import {
 import {
   useCloneVoiceAgent,
   useDeleteVoiceAgent,
+  useKokoroVoices,
   useSyncFromElevenLabs,
   useUpdateVoiceAgent,
   useVoiceAgent,
@@ -55,7 +56,7 @@ import {
   ProviderSection,
 } from '@/components/voice-agents/sections';
 
-import { AgentStatus, VoiceProvider } from '@/types/voiceAgent';
+import { AgentStatus, VoiceProvider, VoiceTurnMode } from '@/types/voiceAgent';
 
 const VoiceAgentDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +64,10 @@ const VoiceAgentDetail: React.FC = () => {
   const agentId = parseInt(id || '0');
 
   const { data: agent, isLoading } = useVoiceAgent(agentId);
+  const { data: kokoroVoices } = useKokoroVoices(
+    agent?.voiceProvider === VoiceProvider.MistralVoice
+  );
+  const examinerVoice = kokoroVoices?.voices.find(voice => voice.id === agent?.voiceId);
   const updateAgent = useUpdateVoiceAgent();
   const cloneAgent = useCloneVoiceAgent();
   const deleteAgent = useDeleteVoiceAgent();
@@ -424,6 +429,22 @@ const VoiceAgentDetail: React.FC = () => {
                         : 'ElevenLabs'}
                     </dd>
                   </div>
+                  {agent.voiceProvider === VoiceProvider.MistralVoice && (
+                    <div>
+                      <dt className="text-muted-foreground text-sm">Turn Taking</dt>
+                      <dd className="text-foreground">
+                        {agent.voiceTurnMode === VoiceTurnMode.PushToTalk
+                          ? 'Push to talk'
+                          : 'Automatic'}
+                      </dd>
+                    </div>
+                  )}
+                  {agent.voiceProvider === VoiceProvider.MistralVoice && (
+                    <div>
+                      <dt className="text-muted-foreground text-sm">Examiner Voice</dt>
+                      <dd className="text-foreground">{examinerVoice?.label ?? 'Default'}</dd>
+                    </div>
+                  )}
                   {agent.voiceProvider === VoiceProvider.ElevenLabs && (
                     <div>
                       <dt className="text-muted-foreground text-sm">Voice ID</dt>
