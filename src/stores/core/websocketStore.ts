@@ -32,7 +32,7 @@ import {
 export type WebSocketState = ChatSocketState;
 
 export interface WebSocketActions extends ChatSocketCoreActions {
-  connect: (token: string) => void;
+  connect: () => void;
   disconnect: () => void;
 
   subscribeToConversation: (conversationId: string) => void;
@@ -108,7 +108,7 @@ export const useWebSocketStore = create<WebSocketStore>()(
       // Connection Management
       // ──────────────────────────────────────────────────────────────────────
 
-      connect: (token: string) => {
+      connect: () => {
         const { isConnecting, isConnected } = get();
 
         if (isConnecting || isConnected) {
@@ -118,7 +118,7 @@ export const useWebSocketStore = create<WebSocketStore>()(
         set({ isConnecting: true, error: null });
 
         core.wireService();
-        authenticatedSocketService.connectWithToken(token);
+        authenticatedSocketService.connectSignedIn();
       },
 
       disconnect: () => {

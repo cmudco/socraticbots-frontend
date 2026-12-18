@@ -5,7 +5,8 @@ import logo from '@/assets/logo.png';
 import { PlatformRole } from '@/constants/roles';
 import { BookOpen, GraduationCap, LogOut, Shield, User } from 'lucide-react';
 
-import { useIsAuthenticated, useLogout, useUser } from '@/hooks/queries/useUser';
+import { useIsAuthenticated, useUser } from '@/hooks/queries/useUser';
+import { useLogout } from '@/hooks/useSession';
 
 import NotificationPopover from '@/components/ui/NotificationPopover';
 import { Badge } from '@/components/ui/badge';

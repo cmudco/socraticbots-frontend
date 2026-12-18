@@ -18,7 +18,6 @@ export interface User {
 
 export interface AuthTokens {
   access: string;
-  refresh: string;
 }
 
 export interface AuthState {

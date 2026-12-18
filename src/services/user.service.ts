@@ -27,15 +27,6 @@ class UserService {
       method: METHOD.GET,
     });
   }
-
-  logout(): void {
-    // Clear tokens from localStorage
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-
-    // Redirect to login
-    window.location.href = '/login';
-  }
 }
 
 export const userService = new UserService();
