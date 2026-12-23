@@ -54,8 +54,7 @@ const AnonymousConversationsList: React.FC<AnonymousConversationsListProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center space-x-2">
                         <p className="truncate text-sm font-medium">
-                          {conversation.title ||
-                            `Anonymous Session ${conversation.sessionId.substring(0, 8)}`}
+                          {conversation.title || 'Anonymous Session'}
                         </p>
                         <Badge
                           variant="secondary"
@@ -75,15 +74,6 @@ const AnonymousConversationsList: React.FC<AnonymousConversationsListProps> = ({
                           <Clock className="h-3 w-3" />
                           <span>Started: {formatDate(conversation.createdAt)}</span>
                         </div>
-                      </div>
-
-                      <div className="mt-1 flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className="border-muted-foreground/20 bg-muted/50 font-mono text-xs"
-                        >
-                          Session: {conversation.sessionId.substring(0, 16)}...
-                        </Badge>
                       </div>
                     </div>
                   </div>
