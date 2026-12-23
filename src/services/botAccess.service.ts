@@ -69,7 +69,6 @@ export interface AnonymousConversation {
   title: string | null;
   createdAt: string;
   messageCount: number;
-  sessionId: string;
   botId: number;
 }
 
