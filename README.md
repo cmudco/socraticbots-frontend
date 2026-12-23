@@ -1,7 +1,7 @@
 # Socratic Bots Frontend
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/Node-20%2B-339933.svg)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/Node-20.19%2B-339933.svg)](https://nodejs.org/)
 
 > The React web app for **Socratic Bots**: AI tutors that guide students with questions instead of
 > handing them answers. Built on [DARE](https://github.com/cmudco/dare-backend).
@@ -72,7 +72,7 @@ and take voice exams.
 
 ## Quick start
 
-Requires Node.js 20+ (or Docker) and a running Socratic Bots backend on `:8001` with DARE on `:8000`. If you
+Requires Node.js 20.19+ (or Docker) and a running Socratic Bots backend on `:8001` with DARE on `:8000`. If you
 don't have those yet, follow the
 [full-stack quick start](https://github.com/cmudco/socraticbots-backend/blob/dev/docs/tutorials/quickstart.md)
 first.
@@ -113,7 +113,7 @@ in [docs/tutorials/quickstart.md](docs/tutorials/quickstart.md).
 
 ## Tech stack
 
-- React 19, TypeScript 5.7, Vite 6
+- React 19, TypeScript 5.7, Vite 7
 - React Router 7
 - TanStack Query 5 (server state) and Zustand 5 (client state)
 - Tailwind CSS 4 with the typography plugin, shadcn/ui on Radix primitives, lucide icons
