@@ -1,15 +1,23 @@
 /**
  * Public bot types for anonymous chat functionality
  */
-import type { Bot } from './bot';
+import type { BotQuickPrompt, BotTheme } from './bot';
 import type { MessageImage } from './chatAttachments';
 import type { ContextTrace } from './contextTrace';
 import type { MessageDiagnostics } from './messageDetails';
 import type { ChatToolCall } from './toolCalls';
 
-// Public bot info is the same as regular bot info
-// Backend returns full bot details via BotDetailSerializer
-export type PublicBotInfo = Bot;
+/** What a signed-out visitor is told about a bot. DARE reads its settings itself. */
+export interface PublicBotInfo {
+  id: number;
+  title: string;
+  subject: string;
+  topic: string;
+  theme?: BotTheme;
+  greeting?: string;
+  quickPrompts?: BotQuickPrompt[];
+  isProgressTracked?: boolean;
+}
 
 export interface PublicBotConversation {
   dareConversationId: string;

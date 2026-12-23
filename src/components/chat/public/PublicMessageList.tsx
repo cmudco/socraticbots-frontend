@@ -151,7 +151,7 @@ const PublicMessageList: React.FC<PublicMessageListProps> = ({
               {botInfo?.title || 'Chat Bot'}
             </h3>
             <p className="text-muted-foreground text-sm">
-              {botInfo?.prompts?.greeting || 'Start a conversation by sending a message below.'}
+              {botInfo?.greeting || 'Start a conversation by sending a message below.'}
             </p>
           </div>
           {botInfo?.subject && botInfo?.topic && (
