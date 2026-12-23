@@ -13,7 +13,7 @@ export interface BotAccessUser {
     | 'bot_group_owner'
     | 'bot_group_collaborator'
     | 'bot_creator';
-  accessCode: string;
+  accessCode: string | null;
   accessGrantedAt: string;
   isCreator: boolean;
 }

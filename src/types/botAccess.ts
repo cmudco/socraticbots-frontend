@@ -8,7 +8,7 @@ export interface UserAccessInfo {
   firstName?: string;
   lastName?: string;
   accessType: string;
-  accessCode: string;
+  accessCode: string | null;
   accessGrantedAt: string;
   isCreator?: boolean;
 }

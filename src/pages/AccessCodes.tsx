@@ -139,9 +139,11 @@ const AccessCodes: React.FC = () => {
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
-                      <span className="bg-primary text-primary-foreground rounded px-2 py-1 font-mono text-sm">
-                        {code.code}
-                      </span>
+                      {code.code && (
+                        <span className="bg-primary text-primary-foreground rounded px-2 py-1 font-mono text-sm">
+                          {code.code}
+                        </span>
+                      )}
                       <span className="text-muted-foreground text-sm capitalize">
                         {code.targetType}
                       </span>
