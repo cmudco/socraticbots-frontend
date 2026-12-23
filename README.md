@@ -89,7 +89,7 @@ Or serve the production build with Docker, without Node:
 
 ```bash
 docker build -t socraticbots-frontend .
-docker run -d -p 5174:80 socraticbots-frontend
+docker run -d -p 5174:8080 socraticbots-frontend
 ```
 
 The app runs at <http://localhost:5174>. Step-by-step setup, every script, and troubleshooting are

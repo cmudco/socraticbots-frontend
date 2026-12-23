@@ -66,7 +66,7 @@ not read `.env`: it bakes in the same local defaults, and you override them with
 
 ```bash
 docker build -t socraticbots-frontend .
-docker run -d --name socraticbots-frontend -p 5174:80 socraticbots-frontend
+docker run -d --name socraticbots-frontend -p 5174:8080 socraticbots-frontend
 ```
 
 Open <http://localhost:5174>. Rebuild the image to pick up code changes.
