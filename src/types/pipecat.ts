@@ -10,7 +10,7 @@ export type PipecatVoiceStatus =
 export type PipecatEndControlType = 'end' | 'cancel';
 
 export type PipecatProcessingStage = 'llm' | 'tts';
-export type SttProvider = 'mistral' | 'whisper';
+export type SttProvider = 'mistral' | 'whisper' | 'gemini';
 export type VoiceStage =
   | 'listening'
   | 'transcribing'
@@ -43,6 +43,7 @@ export interface PipecatVoiceMessage {
   accepted?: boolean;
   provider?: SttProvider;
   sttProvider?: SttProvider;
+  voiceRuntime?: 'pipeline' | 'gemini_live';
   sttFallbackAvailable?: boolean;
   voiceStage?: VoiceStage;
   sequence?: number;

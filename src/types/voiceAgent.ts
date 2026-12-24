@@ -22,6 +22,16 @@ export enum VoiceTurnMode {
   PushToTalk = 'push_to_talk',
 }
 
+export enum VoiceRuntime {
+  Pipeline = 'pipeline',
+  GeminiLive = 'gemini_live',
+}
+
+export enum VoiceSttProvider {
+  Mistral = 'mistral',
+  Gemini = 'gemini',
+}
+
 export enum VoiceEagerness {
   Low = 'low',
   Normal = 'normal',
@@ -186,6 +196,8 @@ export interface VoiceAgent {
   maxDurationSeconds: number;
   voiceEagerness: VoiceEagerness;
   voiceTurnMode: VoiceTurnMode;
+  voiceSttProvider: VoiceSttProvider;
+  voiceRuntime: VoiceRuntime;
   voiceTurnTimeoutSecs: number;
   /** Brain model id for the Mistral Voice runtime. */
   llmModel: string;
@@ -229,6 +241,8 @@ export interface VoiceAgentCreateData {
   maxDurationSeconds?: number;
   voiceEagerness?: VoiceEagerness;
   voiceTurnMode?: VoiceTurnMode;
+  voiceSttProvider?: VoiceSttProvider;
+  voiceRuntime?: VoiceRuntime;
   voiceTurnTimeoutSecs?: number;
   llmModel?: string;
   examTitle?: string;
@@ -252,6 +266,8 @@ export interface VoiceAgentUpdateData {
   maxDurationSeconds?: number;
   voiceEagerness?: VoiceEagerness;
   voiceTurnMode?: VoiceTurnMode;
+  voiceSttProvider?: VoiceSttProvider;
+  voiceRuntime?: VoiceRuntime;
   voiceTurnTimeoutSecs?: number;
   llmModel?: string;
   examTitle?: string;

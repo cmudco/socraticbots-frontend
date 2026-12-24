@@ -9,12 +9,15 @@ interface VoiceFeedback {
   sequence: number;
   provider: SttProvider;
   backupAvailable: boolean;
+  /** What the runtime reported it is running; null until it says. */
+  runtime: 'pipeline' | 'gemini_live' | null;
 }
 const initial: VoiceFeedback = {
   stage: null,
   sequence: 0,
   provider: 'mistral',
   backupAvailable: false,
+  runtime: null,
 };
 
 export const reduceVoiceFeedback = (
@@ -26,11 +29,13 @@ export const reduceVoiceFeedback = (
       ...state,
       provider: message.sttProvider ?? state.provider,
       backupAvailable: message.sttFallbackAvailable === true,
+      runtime: message.voiceRuntime ?? 'pipeline',
     };
   }
   if (message.type === 'stt_status' || message.type === 'lab_stt') {
     if (message.event === 'fallback_started') return { ...state, provider: 'whisper' };
-    if (message.event === 'fallback_reverted') return { ...state, provider: 'mistral' };
+    if (message.event === 'fallback_reverted')
+      return { ...state, provider: message.provider ?? 'mistral' };
   }
   if (message.type === 'stt_switch_ack' && message.accepted === true) {
     return { ...state, provider: 'whisper' };
