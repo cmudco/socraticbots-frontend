@@ -52,7 +52,7 @@ export const voiceConversationListItemSchema = voiceSessionStatusSchema.extend({
   sessionActivity: z
     .enum(['never_connected', 'connected_no_transcript', 'greeting_only', 'conversation'])
     .nullable(),
-}) satisfies z.ZodType<VoiceConversationListItem, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<VoiceConversationListItem, unknown>;
 
 export const voiceConversationSchema = voiceConversationListItemSchema.extend({
   user: z.number().int(),
@@ -66,4 +66,4 @@ export const voiceConversationSchema = voiceConversationListItemSchema.extend({
       timeInCallSecs: z.number().optional(),
     })
   ),
-}) satisfies z.ZodType<VoiceConversation, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<VoiceConversation, unknown>;

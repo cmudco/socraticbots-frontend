@@ -23,9 +23,7 @@ import { useThemeStore } from '@/stores/ui/themeStore';
 
 import { clearAnonymousSession, getOrCreateAnonymousSession } from '@/lib/anonymousSession';
 
-import { buildBotChatPayload } from '@/utils/botChatPayload';
 import { imagesForPayload, previewsAsMessageImages } from '@/utils/chatImages';
-import { isProgressTrackingConfigured } from '@/utils/progressTracking';
 
 import ChatErrorAlert from '@/components/chat/ChatErrorAlert';
 import PublicChatInput from '@/components/chat/public/PublicChatInput';
@@ -75,7 +73,7 @@ const PublicBotChat: React.FC = () => {
   );
 
   // Check if tracking is enabled for the current bot
-  const isTrackingEnabled = isProgressTrackingConfigured(botInfo);
+  const isTrackingEnabled = Boolean(botInfo?.isProgressTracked);
 
   // Public WebSocket store - Socket.IO (session-based auth)
   const {
@@ -166,7 +164,7 @@ const PublicBotChat: React.FC = () => {
   // Handle sending messages
   const handleSendMessage = useCallback(
     (message: string, images: AttachedImage[]) => {
-      if (!activeConversation || !botInfo) return;
+      if (!activeConversation) return;
 
       setSocketError(null);
       setIsTyping(true);
@@ -181,20 +179,9 @@ const PublicBotChat: React.FC = () => {
         images: previewsAsMessageImages(images),
       });
 
-      const selectedModelId = botInfo.modelPreference?.chatModelDareId;
-      if (!selectedModelId) {
-        setIsTyping(false);
-        setSocketError(
-          'This bot does not have an AI model selected. Please ask the bot owner to choose a model.'
-        );
-        return;
-      }
-
-      const payload = buildBotChatPayload(botInfo, message, imagesForPayload(images));
-
-      sendWebSocketMessage(payload);
+      sendWebSocketMessage({ message, images: imagesForPayload(images) });
     },
-    [activeConversation, addMessage, botInfo, setIsTyping, sendWebSocketMessage, setSocketError]
+    [activeConversation, addMessage, setIsTyping, sendWebSocketMessage, setSocketError]
   );
 
   // Reset conversation: drop the anonymous session and start a fresh one.
@@ -267,17 +254,6 @@ const PublicBotChat: React.FC = () => {
               {botInfo.subject} • {botInfo.topic}
             </p>
           </div>
-          {botInfo.budget !== null && botInfo.budget !== undefined && (
-            <div className="text-muted-foreground hidden text-right text-sm md:block">
-              <div className="font-mono">
-                $
-                {(
-                  parseFloat(String(botInfo.budget)) - parseFloat(String(botInfo.budgetUsed || 0))
-                ).toFixed(2)}
-              </div>
-              <div className="text-xs">Budget Remaining</div>
-            </div>
-          )}
           {/* Reset Conversation */}
           <button
             onClick={() => setResetConfirmOpen(true)}
