@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 
+import { ACCESS_CODE_DELETE_HINT, ACCESS_CODE_LIMIT_HINT } from '@/constants/accessCode';
 import { CheckCircle, Copy, RefreshCw } from 'lucide-react';
 
 import { useUpdateBotGroupAccessCode } from '@/hooks/queries/useBotGroups';
@@ -158,7 +159,7 @@ const BotGroupDeploymentTab: React.FC<BotGroupDeploymentTabProps> = ({ botGroupI
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="limit">Redemption Limit (0 = unlimited)</Label>
+                <Label htmlFor="limit">Redemption Limit</Label>
                 <Input
                   id="limit"
                   type="number"
@@ -166,6 +167,7 @@ const BotGroupDeploymentTab: React.FC<BotGroupDeploymentTabProps> = ({ botGroupI
                   value={accessCodeLimit}
                   onChange={e => updateAccessCodeLimit(Number(e.target.value))}
                 />
+                <p className="text-muted-foreground text-sm">{ACCESS_CODE_LIMIT_HINT}</p>
               </div>
 
               <div className="flex gap-2 border-t pt-4">
@@ -191,6 +193,7 @@ const BotGroupDeploymentTab: React.FC<BotGroupDeploymentTabProps> = ({ botGroupI
                   Delete Code
                 </Button>
               </div>
+              <p className="text-muted-foreground text-sm">{ACCESS_CODE_DELETE_HINT}</p>
 
               {copySuccess && (
                 <Alert>

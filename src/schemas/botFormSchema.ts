@@ -246,7 +246,7 @@ export function mapFormDataToPayload(data: BotFormData) {
       messageSpacing: data.messageSpacing,
     },
     // Deployment
-    accessCode: data.accessCode || undefined,
+    accessCode: data.accessCode,
     accessCodeLimit: data.accessCodeLimit,
     isPubliclyDeployed: data.isPubliclyDeployed,
     budget: data.budget ? parseFloat(data.budget) : undefined,

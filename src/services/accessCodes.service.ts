@@ -14,7 +14,8 @@ export interface RedeemAccessCodeResponse {
 }
 
 export interface RedeemedAccessCode {
-  code: string;
+  /** Null once the teacher has deleted the code; access stays. */
+  code: string | null;
   targetName: string;
   targetType: string;
   redeemedAt: string;

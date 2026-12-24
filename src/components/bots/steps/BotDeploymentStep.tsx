@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
+import { ACCESS_CODE_DELETE_HINT, ACCESS_CODE_LIMIT_HINT } from '@/constants/accessCode';
 import type { BotFormData } from '@/schemas/botFormSchema';
 import { CheckCircle, Copy, RefreshCw, Trash2 } from 'lucide-react';
 
@@ -168,9 +169,7 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 {...register('accessCodeLimit', { valueAsNumber: true })}
                 placeholder="0"
               />
-              <p className="text-muted-foreground text-xs">
-                Maximum number of students who can redeem this code. 0 = unlimited.
-              </p>
+              <p className="text-muted-foreground text-xs">{ACCESS_CODE_LIMIT_HINT}</p>
             </div>
 
             <div className="flex gap-2">
@@ -183,6 +182,7 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 Delete Code
               </Button>
             </div>
+            <p className="text-muted-foreground text-xs">{ACCESS_CODE_DELETE_HINT}</p>
           </div>
         )}
       </div>

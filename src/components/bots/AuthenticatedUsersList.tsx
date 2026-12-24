@@ -95,7 +95,7 @@ const AuthenticatedUsersList: React.FC<AuthenticatedUsersListProps> = ({ users }
                           variant="outline"
                           className="border-muted-foreground/20 bg-muted/50 text-xs"
                         >
-                          Code: {user.accessCode}
+                          Code: {user.accessCode ?? 'deleted'}
                         </Badge>
                       </div>
                     </div>
