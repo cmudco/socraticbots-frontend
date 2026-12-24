@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { MAX_BOT_FILE_SIZE_MB } from '@/constants/botFiles';
 import { AlertCircle, Clock, Download, File, Info, Settings, Trash2, Upload } from 'lucide-react';
 
-import { useBotFiles, useRemoveBotFile, useUploadBotFiles } from '@/hooks/queries/useBotFiles';
+import {
+  useBotFiles,
+  useDownloadBotFile,
+  useRemoveBotFile,
+  useUploadBotFiles,
+} from '@/hooks/queries/useBotFiles';
 import { useBot, useUpdateBot } from '@/hooks/queries/useBots';
 import { useUpdateChunkSettings } from '@/hooks/queries/useChunkSettings';
 import { useUser } from '@/hooks/queries/useUser';
-
-import { BotFile } from '@/services/botFiles.service';
 
 import { FileStatus } from '@/utils/fileStatus';
 import { toast } from '@/utils/toast';
@@ -45,6 +49,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
   const { data: filesData, isLoading, error } = useBotFiles(botGroupId, botId, { enablePolling });
   const uploadMutation = useUploadBotFiles();
   const removeMutation = useRemoveBotFile();
+  const downloadMutation = useDownloadBotFile();
   const updateChunkSettings = useUpdateChunkSettings();
   const user = useUser();
   const [chunkSize, setChunkSize] = useState<number>(1000);
@@ -143,11 +148,13 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
       const validFiles = Array.from(fileList).filter(file => {
         const validTypes = ['.pdf', '.doc', '.docx', '.txt'];
         const extension = '.' + file.name.split('.').pop()?.toLowerCase();
-        return validTypes.includes(extension);
+        return validTypes.includes(extension) && file.size <= MAX_BOT_FILE_SIZE_MB * 1024 * 1024;
       });
 
       if (validFiles.length !== fileList.length) {
-        alert('Some files were skipped. Only PDF, DOC, DOCX, and TXT files are supported.');
+        alert(
+          `Some files were skipped. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`
+        );
       }
 
       if (validFiles.length > 0) {
@@ -236,17 +243,6 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
     },
     [botGroupId, botId, removeMutation]
   );
-
-  const handleDownloadFile = useCallback((file: BotFile) => {
-    // For now, we'll use the secure file URL
-    const downloadUrl = `/api/files/serve/${file.id}/`;
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, []);
 
   if (error) {
     return (
@@ -359,7 +355,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
             Choose files
           </Button>
           <p className="text-muted-foreground mt-1 text-xs">
-            Supports PDF, DOC, DOCX, TXT files (Max 10MB each)
+            Supports PDF, DOC, DOCX, TXT files (max {MAX_BOT_FILE_SIZE_MB} MB each)
           </p>
           <div className="text-muted-foreground mt-2 inline-flex items-center justify-center gap-1 text-xs">
             <span>
@@ -555,7 +551,9 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
                     <div className="flex items-center gap-1">
                       {file.status === FileStatus.PROCESSED && (
                         <Button
-                          onClick={() => handleDownloadFile(file)}
+                          type="button"
+                          onClick={() => downloadMutation.mutate({ botId, file })}
+                          disabled={downloadMutation.isPending}
                           variant="ghost"
                           size="sm"
                           className="h-8 w-8 p-0"
@@ -566,6 +564,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
                       )}
 
                       <Button
+                        type="button"
                         onClick={() => handleRemoveFile(file.id, file.name)}
                         disabled={removeMutation.isPending}
                         variant="ghost"

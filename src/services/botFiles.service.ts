@@ -108,17 +108,14 @@ class BotFileService {
   }
 
   /**
-   * Get file download URL
+   * Download the original file
    */
-  getFileDownloadUrl(_botGroupId: number, botId: number, fileId: number): string {
-    return `/api/files/bots/${botId}/${fileId}/download/`;
-  }
-
-  /**
-   * Get secure file serving URL
-   */
-  getSecureFileUrl(fileId: number): string {
-    return `/api/files/serve/${fileId}/`;
+  async downloadBotFile(botId: number, fileId: number): Promise<Blob> {
+    const { blob } = await baseRequest({
+      url: `files/bots/${botId}/${fileId}/download/`,
+      responseType: 'blob',
+    });
+    return blob;
   }
 }
 

@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BotFile, BotFileUploadRequest, botFileService } from '@/services/botFiles.service';
 
 import { FileStatus } from '@/utils/fileStatus';
+import { saveBlob } from '@/utils/saveBlob';
+import { toast } from '@/utils/toast';
 
 export const useBotFiles = (
   botGroupId: number,
@@ -99,3 +101,11 @@ export const useRemoveBotFile = () => {
     },
   });
 };
+
+export const useDownloadBotFile = () =>
+  useMutation({
+    mutationFn: ({ botId, file }: { botId: number; file: BotFile }) =>
+      botFileService.downloadBotFile(botId, file.id),
+    onSuccess: (blob, { file }) => saveBlob(blob, file.name),
+    onError: () => toast.error('The file could not be downloaded. Please try again.'),
+  });

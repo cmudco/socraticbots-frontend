@@ -36,7 +36,6 @@ export const quickPromptItemSchema = z.object({
   id: z.number().optional(),
   title: z.string(),
   prompt: z.string(),
-  order: z.number(),
 });
 
 export const quickPromptsSchema = z.object({
@@ -148,7 +147,6 @@ export function mapBotToFormData(bot: {
     id?: number;
     title: string;
     prompt: string;
-    order?: number;
   }> | null;
   theme?: {
     primaryColor?: string;
@@ -183,11 +181,10 @@ export function mapBotToFormData(bot: {
     chatHistoryLimit: bot.chatHistoryLimit ?? 0,
     trackingHistoryLimit: bot.trackingHistoryLimit ?? 0,
     // Quick Prompts
-    quickPrompts: (bot.quickPrompts || []).map((qp, i) => ({
+    quickPrompts: (bot.quickPrompts || []).map(qp => ({
       id: qp.id,
       title: qp.title,
       prompt: qp.prompt,
-      order: qp.order ?? i,
     })),
     // Theme
     primaryColor: bot.theme?.primaryColor || '#8b5cf6',
@@ -220,10 +217,10 @@ export function mapFormDataToPayload(data: BotFormData) {
     ragMode: data.ragMode,
     isAdvanced: data.isAdvanced,
     // Prompts
-    greeting: data.greeting || undefined,
-    chatPrompt: data.chatPrompt || undefined,
-    trackingPrompt: data.trackingPrompt || undefined,
-    learningGoals: data.learningGoals || undefined,
+    greeting: data.greeting,
+    chatPrompt: data.chatPrompt,
+    trackingPrompt: data.trackingPrompt,
+    learningGoals: data.learningGoals,
     chatHistoryLimit: data.chatHistoryLimit,
     trackingHistoryLimit: data.trackingHistoryLimit,
     // Quick Prompts
@@ -232,7 +229,7 @@ export function mapFormDataToPayload(data: BotFormData) {
       .map((qp, i) => ({
         title: qp.title,
         prompt: qp.prompt,
-        order: qp.order ?? i,
+        order: i,
       })),
     // Theme
     theme: {

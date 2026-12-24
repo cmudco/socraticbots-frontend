@@ -6,6 +6,8 @@ import { useConversationStore } from '@/stores/core/conversationStore';
 
 import { conversationService } from '@/services/conversation.service';
 
+import { saveBlob } from '@/utils/saveBlob';
+
 import { Button } from '@/components/ui/button';
 
 const ExportButton: React.FC = () => {
@@ -19,14 +21,7 @@ const ExportButton: React.FC = () => {
         activeConversation.dareConversationId
       );
 
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      saveBlob(blob, filename);
     } catch (error) {
       console.error('Error exporting conversation:', error);
     }
