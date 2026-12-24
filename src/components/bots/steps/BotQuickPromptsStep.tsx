@@ -18,7 +18,7 @@ const BotQuickPromptsStep: React.FC = () => {
   });
 
   const handleAddPrompt = () => {
-    append({ title: '', prompt: '', order: fields.length });
+    append({ title: '', prompt: '' });
   };
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
@@ -43,7 +43,7 @@ const BotQuickPromptsStep: React.FC = () => {
         <div>
           <Label>Quick Prompts</Label>
           <p className="text-muted-foreground text-xs">
-            Shortcut buttons users can click to send common prompts
+            Shortcut buttons that put a common prompt in the message box
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={handleAddPrompt}>
@@ -81,7 +81,7 @@ const BotQuickPromptsStep: React.FC = () => {
                 />
                 <Textarea
                   {...register(`quickPrompts.${index}.prompt`)}
-                  placeholder="Prompt text that will be sent..."
+                  placeholder="Prompt text to put in the message box..."
                   rows={2}
                 />
               </div>
