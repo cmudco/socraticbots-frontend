@@ -4,6 +4,8 @@ import { useIsAuthenticated } from '@/hooks/queries/useUser';
 
 import { AddCollaboratorRequest, botGroupService } from '@/services/botGroups.service';
 
+import { toast } from '@/utils/toast';
+
 import {
   BotGroup,
   BotGroupDetail,
@@ -214,5 +216,6 @@ export const useUpdateBotGroupAccessCode = () => {
       queryClient.invalidateQueries({ queryKey: botGroupKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: botGroupKeys.lists() });
     },
+    onError: error => toast.error(error.message),
   });
 };
