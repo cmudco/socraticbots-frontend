@@ -4,6 +4,8 @@ import { useIsAuthenticated } from '@/hooks/queries/useUser';
 
 import { botService } from '@/services/bots.service';
 
+import { toast } from '@/utils/toast';
+
 import {
   Bot,
   BotModelPreferenceRequest,
@@ -250,8 +252,6 @@ export const useCloneBot = () => {
       queryClient.invalidateQueries({ queryKey: botGroupKeys.detail(botGroupId) });
       queryClient.invalidateQueries({ queryKey: botGroupKeys.lists() });
     },
-    onError: error => {
-      console.error('Failed to clone bot:', error);
-    },
+    onError: error => toast.error(error.message),
   });
 };
