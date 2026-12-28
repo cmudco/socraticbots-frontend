@@ -9,6 +9,7 @@ import {
 
 import { buildBotChatPayload } from '@/utils/botChatPayload';
 import { imagesForPayload, previewsAsMessageImages } from '@/utils/chatImages';
+import { getErrorMessage } from '@/utils/errorHandler';
 
 import type { Bot } from '@/types/bot';
 import type { AttachedImage } from '@/types/chatAttachments';
@@ -33,6 +34,8 @@ export interface ConversationState {
   // Bot context
   currentBotId: number | null;
   currentBot: Bot | null;
+  /** Why the last bot could not be opened. */
+  openFailure: { botId: number; reason: string } | null;
 
   // Available models
   availableModels: unknown[];
@@ -50,6 +53,7 @@ export interface ConversationActions {
   // Conversation management
   setActiveBot: (bot: Bot) => Promise<void>;
   clearActiveConversation: () => void;
+  clearOpenFailure: () => void;
 
   // Message handling
   sendMessage: (message: string, images?: AttachedImage[]) => Promise<void>;
@@ -92,6 +96,7 @@ export const useConversationStore = create<ConversationStore>()(
     isProgressCollapsed: false,
     currentBotId: null,
     currentBot: null,
+    openFailure: null,
     availableModels: [],
     conversationHistory: [],
     lastMessageId: null,
@@ -120,6 +125,7 @@ export const useConversationStore = create<ConversationStore>()(
         set({
           currentBotId: botId,
           currentBot: bot,
+          openFailure: null,
           activeConversation: null,
           messages: [],
           conversationHistory: [],
@@ -140,11 +146,14 @@ export const useConversationStore = create<ConversationStore>()(
           currentBotId: null,
           currentBot: null,
           activeConversation: null,
+          openFailure: { botId: bot.id, reason: getErrorMessage(error) },
         });
       } finally {
         set({ isLoadingBot: false });
       }
     },
+
+    clearOpenFailure: () => set({ openFailure: null }),
 
     clearActiveConversation: () => {
       const websocketStore = useWebSocketStore.getState();
