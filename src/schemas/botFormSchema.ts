@@ -54,10 +54,12 @@ export const themeSchema = z.object({
   messageSpacing: z.enum(['compact', 'normal', 'relaxed']),
 });
 
+const ACCESS_CODE_LIMIT_ERROR = 'Enter a whole number, 0 or higher, as the redemption limit.';
+
 /** Step 5: Deployment (subscription codes and public settings) */
 export const deploymentSchema = z.object({
   accessCode: z.string(),
-  accessCodeLimit: z.number(),
+  accessCodeLimit: z.int(ACCESS_CODE_LIMIT_ERROR).min(0, ACCESS_CODE_LIMIT_ERROR),
   isPubliclyDeployed: z.boolean(),
   budget: z.string(),
 });
@@ -70,7 +72,12 @@ export const botFormSchema = basicInfoSchema
   .merge(promptsSchema)
   .merge(quickPromptsSchema)
   .merge(themeSchema)
-  .merge(deploymentSchema);
+  .merge(deploymentSchema)
+  .refine(
+    ({ isPubliclyDeployed, budget }) =>
+      !isPubliclyDeployed || (Number(budget) >= 1 && Number(budget) <= 20),
+    { path: ['budget'], error: 'Set a budget limit between $1 and $20 for the public bot.' }
+  );
 
 /** Full form data type - inferred from Zod schema */
 export type BotFormData = z.infer<typeof botFormSchema>;

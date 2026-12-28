@@ -1,13 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
 import {
   type BotFormData,
   DEFAULT_BOT_FORM_VALUES,
+  basicInfoSchema,
   botFormSchema,
+  deploymentSchema,
   mapBotToFormData,
   mapFormDataToPayload,
+  promptsSchema,
+  quickPromptsSchema,
+  themeSchema,
 } from '@/schemas/botFormSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -70,6 +75,15 @@ interface ConfigSection {
   creatorOnly?: boolean;
   editOnly?: boolean;
 }
+
+const SECTION_FIELDS: Record<string, object> = {
+  basic: basicInfoSchema.shape,
+  prompts: promptsSchema.shape,
+  'quick-prompts': quickPromptsSchema.shape,
+  theme: themeSchema.shape,
+  files: {},
+  deployment: deploymentSchema.shape,
+};
 
 // ============================================================================
 // Component
@@ -234,6 +248,16 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
     }
   };
 
+  const showFirstError = (errors: FieldErrors<BotFormData>) => {
+    const [field, error] = Object.entries(errors)[0];
+    const index = sections.findIndex(({ id }) => field in SECTION_FIELDS[id]);
+    if (index !== -1) {
+      setOpenSections(prev => [...new Set([...prev, sections[index].id])]);
+      setCurrentStep(index);
+    }
+    addToast({ message: error.message ?? 'Check the form and try again.', type: 'error' });
+  };
+
   // Render section content
   const renderSectionContent = (sectionId: string) => {
     switch (sectionId) {
@@ -259,7 +283,11 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto w-full max-w-[80%] px-4 py-6">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit, showFirstError)}
+        className="mx-auto w-full max-w-[80%] px-4 py-6"
+      >
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -347,6 +375,7 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
                   {/* Section Header */}
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleSection(section.id)}
                     className={cn(
                       'flex w-full items-center gap-4 p-4 text-left transition-colors',
