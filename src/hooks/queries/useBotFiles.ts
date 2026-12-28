@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BotFile, BotFileUploadRequest, botFileService } from '@/services/botFiles.service';
 
@@ -52,29 +52,46 @@ export const useBotFiles = (
   };
 };
 
-export const useUploadBotFiles = () => {
+interface BotFileUpload extends BotFileUploadRequest {
+  botGroupId: number;
+  botId: number;
+}
+
+const uploadBotFileKey = ['upload-bot-file'];
+
+// The backend rewrites the bot's file list on every upload, so uploads take turns.
+let lastUpload: Promise<unknown> = Promise.resolve();
+
+const uploadInTurn = ({ botId, ...uploadData }: BotFileUpload) => {
+  const upload = lastUpload.then(() => botFileService.uploadBotFile(botId, uploadData));
+  lastUpload = upload.catch(() => undefined);
+  return upload;
+};
+
+export const useUploadBotFile = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      botGroupId,
-      botId,
-      uploadData,
-    }: {
-      botGroupId: number;
-      botId: number;
-      uploadData: BotFileUploadRequest;
-    }) => {
-      return botFileService.uploadBotFiles(botGroupId, botId, uploadData);
+    mutationKey: uploadBotFileKey,
+    mutationFn: uploadInTurn,
+    onSuccess: (_, { botGroupId, botId }) => {
+      queryClient.invalidateQueries({ queryKey: ['bot-files', botGroupId, botId] });
     },
-    onSuccess: (_, variables) => {
-      // Invalidate bot files query to refresh the list
-      queryClient.invalidateQueries({
-        queryKey: ['bot-files', variables.botGroupId, variables.botId],
-      });
-    },
+    onError: (_, { file }) =>
+      toast.error(`"${file.name}" could not be uploaded. Please try again.`),
   });
 };
+
+/** The bot's files still uploading or waiting, also after leaving the page and returning. */
+export const useUploadingBotFiles = (botId: number): File[] =>
+  useMutationState({
+    filters: {
+      mutationKey: uploadBotFileKey,
+      status: 'pending',
+      predicate: ({ state }) => (state.variables as BotFileUpload).botId === botId,
+    },
+    select: ({ state }) => (state.variables as BotFileUpload).file,
+  });
 
 export const useRemoveBotFile = () => {
   const queryClient = useQueryClient();

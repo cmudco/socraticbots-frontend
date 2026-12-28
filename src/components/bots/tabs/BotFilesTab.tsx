@@ -7,7 +7,8 @@ import {
   useBotFiles,
   useDownloadBotFile,
   useRemoveBotFile,
-  useUploadBotFiles,
+  useUploadBotFile,
+  useUploadingBotFiles,
 } from '@/hooks/queries/useBotFiles';
 import { useBot, useUpdateBot } from '@/hooks/queries/useBots';
 import { useUpdateChunkSettings } from '@/hooks/queries/useChunkSettings';
@@ -41,13 +42,13 @@ const getFileIcon = (fileType: string) => {
 };
 
 const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
-  const [uploadingFiles, setUploadingFiles] = useState<File[]>([]);
   const [enablePolling, setEnablePolling] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: filesData, isLoading, error } = useBotFiles(botGroupId, botId, { enablePolling });
-  const uploadMutation = useUploadBotFiles();
+  const { mutate: uploadFile } = useUploadBotFile();
+  const uploadingFiles = useUploadingBotFiles(botId);
   const removeMutation = useRemoveBotFile();
   const downloadMutation = useDownloadBotFile();
   const updateChunkSettings = useUpdateChunkSettings();
@@ -140,11 +141,6 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
 
   const handleFilesSelected = useCallback(
     (fileList: FileList) => {
-      if (uploadMutation.isPending) {
-        console.warn('Upload already in progress, ignoring duplicate request');
-        return;
-      }
-
       const validFiles = Array.from(fileList).filter(file => {
         const validTypes = ['.pdf', '.doc', '.docx', '.txt'];
         const extension = '.' + file.name.split('.').pop()?.toLowerCase();
@@ -152,51 +148,29 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
       });
 
       if (validFiles.length !== fileList.length) {
-        alert(
+        toast.error(
           `Some files were skipped. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`
         );
       }
 
       if (validFiles.length > 0) {
-        setUploadingFiles(validFiles);
-
-        // Create a proper FileList from validFiles
-        const dataTransfer = new DataTransfer();
-        validFiles.forEach(file => dataTransfer.items.add(file));
-        const properFileList = dataTransfer.files;
-
         const effectiveChunkSize =
           user && typeof user.chunkSize === 'number' ? user.chunkSize : chunkSize;
         const effectiveOverlapSize =
           user && typeof user.overlapSize === 'number' ? user.overlapSize : overlapSize;
 
-        uploadMutation.mutate(
-          {
+        validFiles.forEach(file =>
+          uploadFile({
             botGroupId,
             botId,
-            uploadData: {
-              files: properFileList,
-              chunkSize: effectiveChunkSize,
-              overlapSize: effectiveOverlapSize,
-            },
-          },
-          {
-            onSuccess: () => {
-              setUploadingFiles([]);
-              if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-              }
-            },
-            onError: error => {
-              console.error('Upload failed:', error);
-              setUploadingFiles([]);
-              alert('Upload failed. Please try again.');
-            },
-          }
+            file,
+            chunkSize: effectiveChunkSize,
+            overlapSize: effectiveOverlapSize,
+          })
         );
       }
     },
-    [botGroupId, botId, uploadMutation, user, chunkSize, overlapSize]
+    [botGroupId, botId, uploadFile, user, chunkSize, overlapSize]
   );
 
   const handleDrop = useCallback(
@@ -214,6 +188,8 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       handleFilesSelected(e.target.files);
+      // Choosing the same file again, after a failure, must count as a change.
+      e.target.value = '';
     }
   };
 
@@ -264,7 +240,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
       <div
         className={`rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
           dragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'
-        } ${uploadMutation.isPending ? 'cursor-not-allowed opacity-50' : ''}`}
+        }`}
         onDragEnter={handleDragIn}
         onDragLeave={handleDragOut}
         onDragOver={handleDrag}
@@ -348,7 +324,6 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
           <Button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={uploadMutation.isPending}
             variant="outline"
             className="mt-2"
           >
