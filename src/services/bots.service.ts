@@ -34,28 +34,11 @@ class BotService {
     }
   ): Promise<Bot> {
     try {
-      const newBot = await baseRequest<Bot>({
+      return await baseRequest<Bot>({
         url: `bot-groups/${botGroupId}/bots/`,
         method: METHOD.POST,
         data: botData,
       });
-
-      // If we have nested data, refetch to get the complete bot with relationships
-      const hasNestedData =
-        botData.chatModelDareId ||
-        botData.trackingModelDareId ||
-        botData.greeting ||
-        botData.chatPrompt ||
-        botData.trackingPrompt ||
-        botData.learningGoals ||
-        botData.maxContextSnippets !== undefined ||
-        botData.documentSimilarityThreshold !== undefined;
-
-      if (hasNestedData) {
-        return await this.getBot(botGroupId, newBot.id);
-      }
-
-      return newBot;
     } catch (error) {
       console.error('Error creating bot:', error);
       throw error;

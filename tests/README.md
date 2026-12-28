@@ -24,6 +24,7 @@ reads `vite.config.ts`, so the `@/` import alias works in tests.
 | `postLoginRedirect.test.ts`       | Returning to the original page after login or voice sign-up                   |
 | `progressSocket.test.ts`          | Progress-tracking results on the chat socket, including conversation switches |
 | `sessionOutcomeUI.test.tsx`       | The ending reason shown after a voice session                                 |
+| `singleWrite.test.tsx`            | A create or clone is sent once, also when its answer is lost                  |
 | `voiceApiContract.test.ts`        | Voice REST responses parsed against the shared contract                       |
 | `voiceBrowserDiagnostics.test.ts` | Browser diagnostics sent during voice sessions                                |
 | `voiceCodeRedeem.test.tsx`        | A refused voice code shows the server's reason                                |

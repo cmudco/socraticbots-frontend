@@ -12,7 +12,6 @@ export const registrationKeys = {
 export const useRegister = () => {
   return useMutation<RegistrationResponse, Error, RegistrationRequest>({
     mutationFn: (registrationData: RegistrationRequest) => authService.register(registrationData),
-    retry: false,
     onSuccess: () => {},
     onError: () => {},
   });

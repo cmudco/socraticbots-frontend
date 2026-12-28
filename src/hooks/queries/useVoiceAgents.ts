@@ -224,6 +224,8 @@ export const useEndConversation = () => {
   return useMutation({
     mutationFn: ({ agentId, conversationId }: { agentId: number; conversationId: string }) =>
       voiceAgentService.endConversation(agentId, conversationId),
+    // Safe to repeat, and a session that is over gives no second chance to send it.
+    retry: 1,
     onSuccess: (_, { agentId }) => {
       // Invalidate agent detail to refresh conversation count
       queryClient.invalidateQueries({ queryKey: voiceAgentKeys.detail(agentId) });
@@ -249,6 +251,8 @@ export const useCancelConversation = () => {
       conversationId: string;
       endedReason: string;
     }) => voiceAgentService.cancelConversation(agentId, conversationId, endedReason),
+    // Safe to repeat, and an abandoned session gives no second chance to send it.
+    retry: 1,
     onSuccess: (_, { agentId }) => {
       queryClient.invalidateQueries({ queryKey: voiceAgentKeys.detail(agentId) });
       queryClient.invalidateQueries({ queryKey: voiceAgentKeys.conversations() });

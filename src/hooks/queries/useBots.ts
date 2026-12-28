@@ -86,11 +86,9 @@ export const useCreateBot = () => {
       };
       return botService.createBot(botGroupId, fullBotData);
     },
-    onSuccess: (newBot: Bot, { botGroupId }) => {
-      // Optimistically update the bots list
-      queryClient.setQueryData<Bot[]>(botKeys.list(botGroupId), oldBots => {
-        return oldBots ? [...oldBots, newBot] : [newBot];
-      });
+    onSuccess: (_, { botGroupId }) => {
+      // The answer to a create leaves out what the list shows, such as the owner.
+      queryClient.invalidateQueries({ queryKey: botKeys.list(botGroupId) });
 
       // Update bot group's bots_count
       queryClient.invalidateQueries({ queryKey: botGroupKeys.detail(botGroupId) });

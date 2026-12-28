@@ -11,6 +11,7 @@ interface ItemActionsProps {
   onEdit?: () => void;
   onDelete?: () => void;
   onClone?: () => void;
+  isCloning?: boolean;
   onView?: () => void;
   editTitle?: string;
   deleteTitle?: string;
@@ -29,6 +30,7 @@ const ItemActions: React.FC<ItemActionsProps> = ({
   onEdit,
   onDelete,
   onClone,
+  isCloning = false,
   editTitle = 'Edit',
   deleteTitle = 'Delete',
   cloneTitle = 'Clone',
@@ -58,6 +60,7 @@ const ItemActions: React.FC<ItemActionsProps> = ({
         {onClone && (
           <Button
             onClick={onClone}
+            disabled={isCloning}
             variant="ghost"
             size="sm"
             className={`${buttonClass} hover:bg-accent hover:text-accent-foreground`}
