@@ -59,7 +59,8 @@ interface BotFileUpload extends BotFileUploadRequest {
 
 const uploadBotFileKey = ['upload-bot-file'];
 
-// The backend rewrites the bot's file list on every upload, so uploads take turns.
+// The backend rewrites the bot's file list on every upload, so uploads take turns. TanStack's
+// mutation `scope` would do this too, but it stops while the browser tab is in the background.
 let lastUpload: Promise<unknown> = Promise.resolve();
 
 const uploadInTurn = ({ botId, ...uploadData }: BotFileUpload) => {
@@ -77,8 +78,8 @@ export const useUploadBotFile = () => {
     onSuccess: (_, { botGroupId, botId }) => {
       queryClient.invalidateQueries({ queryKey: ['bot-files', botGroupId, botId] });
     },
-    onError: (_, { file }) =>
-      toast.error(`"${file.name}" could not be uploaded. Please try again.`),
+    onError: (error, { file }) =>
+      toast.error(`"${file.name}" could not be uploaded. ${error.message}`),
   });
 };
 

@@ -141,15 +141,17 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
 
   const handleFilesSelected = useCallback(
     (fileList: FileList) => {
-      const validFiles = Array.from(fileList).filter(file => {
+      const files = Array.from(fileList);
+      const validFiles = files.filter(file => {
         const validTypes = ['.pdf', '.doc', '.docx', '.txt'];
         const extension = '.' + file.name.split('.').pop()?.toLowerCase();
         return validTypes.includes(extension) && file.size <= MAX_BOT_FILE_SIZE_MB * 1024 * 1024;
       });
 
-      if (validFiles.length !== fileList.length) {
+      const skippedNames = files.filter(file => !validFiles.includes(file)).map(({ name }) => name);
+      if (skippedNames.length > 0) {
         toast.error(
-          `Some files were skipped. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`
+          `Skipped: ${skippedNames.join(', ')}. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`
         );
       }
 

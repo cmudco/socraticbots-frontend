@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { METHOD } from '@/constants/requests';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -50,13 +50,16 @@ beforeEach(() => {
       uploads.push({
         names: data.getAll('files').map((file: File) => file.name),
         succeed: () => resolve({ files: [], count: 1 }),
-        fail: () => reject(new Error('Too large')),
+        fail: () => reject(new Error('The file is too large.')),
       })
     );
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  focusManager.setFocused(undefined);
+});
 
 it('uploads one file at a time, and names the one that failed', async () => {
   const { container } = openFiles();
@@ -73,7 +76,7 @@ it('uploads one file at a time, and names the one that failed', async () => {
 
   await waitFor(() => expect(screen.queryByText('Uploading files...')).toBeNull());
   expect(uploads.map(({ names }) => names)).toEqual([['a.pdf'], ['b.pdf'], ['c.pdf']]);
-  expect(toasts()).toEqual(['"b.pdf" could not be uploaded. Please try again.']);
+  expect(toasts()).toEqual(['"b.pdf" could not be uploaded. The file is too large.']);
 });
 
 it('finishes the uploads after leaving the page, and still shows them on return', async () => {
@@ -95,5 +98,28 @@ it('finishes the uploads after leaving the page, and still shows them on return'
   await act(async () => uploads[1].fail());
   await uploadStarts(3);
   await act(async () => uploads[2].succeed());
-  expect(toasts()).toEqual(['"b.pdf" could not be uploaded. Please try again.']);
+  expect(toasts()).toEqual(['"b.pdf" could not be uploaded. The file is too large.']);
+});
+
+it('keeps uploading while another browser tab is in front', async () => {
+  const { container } = openFiles();
+  choose(container, 'a.pdf', 'b.pdf');
+  await uploadStarts(1);
+
+  focusManager.setFocused(false);
+  await act(async () => uploads[0].succeed());
+
+  await uploadStarts(2);
+  await act(async () => uploads[1].succeed());
+});
+
+it('names the files it skips', async () => {
+  const { container } = openFiles();
+  choose(container, 'photo.png', 'a.pdf');
+
+  await uploadStarts(1);
+  await act(async () => uploads[0].succeed());
+  expect(toasts()).toEqual([
+    'Skipped: photo.png. Only PDF, DOC, DOCX, and TXT files up to 100 MB are supported.',
+  ]);
 });
