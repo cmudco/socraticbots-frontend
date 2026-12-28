@@ -27,8 +27,10 @@ const RedeemAccessCodeForm: React.FC<RedeemAccessCodeFormProps> = ({
     try {
       await redeemCode.mutateAsync(accessCode.trim());
       setAccessCode('');
-    } catch {
-      setRedeemError('Invalid access code. Please try again.');
+    } catch (error) {
+      setRedeemError(
+        error instanceof Error ? error.message : 'Invalid access code. Please try again.'
+      );
     }
   };
 
