@@ -17,11 +17,16 @@ reads `vite.config.ts`, so the `@/` import alias works in tests.
 
 | File                              | Covers                                                                        |
 | --------------------------------- | ----------------------------------------------------------------------------- |
+| `botEditPage.test.tsx`            | Unsaved edits survive a refresh; a refused save says which field and why      |
+| `botFileUpload.test.tsx`          | Files upload one at a time, and a failed one is named                         |
+| `chatOpenBot.test.tsx`            | Opening a bot from a link, and one that is inactive or refused                |
+| `cloneBot.test.tsx`               | A failed clone shows the server's reason                                      |
 | `postLoginRedirect.test.ts`       | Returning to the original page after login or voice sign-up                   |
 | `progressSocket.test.ts`          | Progress-tracking results on the chat socket, including conversation switches |
 | `sessionOutcomeUI.test.tsx`       | The ending reason shown after a voice session                                 |
 | `voiceApiContract.test.ts`        | Voice REST responses parsed against the shared contract                       |
 | `voiceBrowserDiagnostics.test.ts` | Browser diagnostics sent during voice sessions                                |
+| `voiceCodeRedeem.test.tsx`        | A refused voice code shows the server's reason                                |
 | `voiceCompletion.test.ts`         | A voice exam counts as submitted only once it is persisted                    |
 | `voiceFeedback.test.tsx`          | The speech-recognition backup (Whisper) control                               |
 | `voiceLifecycle.test.ts`          | Connection-quality and permission handling                                    |
