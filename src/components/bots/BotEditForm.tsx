@@ -286,7 +286,8 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
       <form
         noValidate
         onSubmit={form.handleSubmit(onSubmit, showFirstError)}
-        className="mx-auto w-full max-w-[80%] px-4 py-6"
+        // "relative" holds the hidden selects Radix adds, which else let focus scroll the whole layout.
+        className="relative mx-auto w-full max-w-[80%] px-4 py-6"
       >
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
