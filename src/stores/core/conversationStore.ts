@@ -142,6 +142,7 @@ export const useConversationStore = create<ConversationStore>()(
         websocketStore.subscribeToConversation(conversation.dareConversationId);
       } catch (error) {
         console.error('Error setting active bot:', error);
+        if (get().currentBotId !== bot.id) return;
         set({
           currentBotId: null,
           currentBot: null,

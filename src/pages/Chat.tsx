@@ -33,13 +33,14 @@ const Chat: React.FC = () => {
   const { data: bots } = useChatBots();
   const selected = bots?.find(bot => bot.id.toString() === botId);
   const isInactive = selected?.isActive === false;
+  const isMissing = !!botId && !!bots && !selected;
   const failure = openFailure && openFailure.botId === selected?.id ? openFailure : null;
 
   // Check if tracking is enabled for the current bot
   const isTrackingEnabled = isProgressTrackingConfigured(currentBot);
 
   useEffect(() => {
-    if (!botId || isInactive) {
+    if (!botId || isInactive || isMissing) {
       if (currentBotId) {
         clearActiveConversation();
       }
@@ -55,6 +56,7 @@ const Chat: React.FC = () => {
     botId,
     selected,
     isInactive,
+    isMissing,
     failure,
     currentBotId,
     isLoadingBot,
@@ -116,7 +118,12 @@ const Chat: React.FC = () => {
           <ChatHeader />
         </div>
 
-        {selected && isInactive ? (
+        {isMissing ? (
+          <BotUnavailable
+            title="This bot is not available to you"
+            reason="Choose another bot, or ask its creator for a subscription code."
+          />
+        ) : selected && isInactive ? (
           <BotUnavailable
             title={`${selected.title} is not available`}
             reason="This bot is currently inactive. Choose another bot, or ask its creator to turn it back on."

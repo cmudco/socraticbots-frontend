@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 
 import { METHOD } from '@/constants/requests';
 import Chat from '@/pages/Chat';
@@ -24,16 +24,21 @@ let refusal: Error | null;
 const openRequests = () =>
   baseRequest.mock.calls.filter(([{ method }]) => method === METHOD.POST).map(([{ url }]) => url);
 
-const openChat = () =>
+const openChat = (path = '/chat/7') => {
+  const router = createMemoryRouter(
+    [
+      { path: '/chat/:botId', element: <Chat /> },
+      { path: '/', element: <p>Home</p> },
+    ],
+    { initialEntries: [path] }
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/chat/7']}>
-        <Routes>
-          <Route path="/chat/:botId" element={<Chat />} />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
+  return router;
+};
 
 beforeEach(() => {
   isActive = true;
@@ -75,6 +80,52 @@ it('asks once for a bot the server refuses, says why, and can try again', async 
 
   refusal = null;
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Chat is open')).toBeTruthy();
+  expect(openRequests()).toHaveLength(2);
+});
+
+it('says a bot is not available when it is not in the list, once the list has loaded', async () => {
+  let showList: (groups: object[]) => void = () => {};
+  const respond = baseRequest.getMockImplementation()!;
+  baseRequest.mockImplementation(request =>
+    request.url === 'bot-groups/' ? new Promise(resolve => (showList = resolve)) : respond(request)
+  );
+  openChat('/chat/99');
+  await screen.findByText('Please Select a Bot');
+
+  await act(async () => showList([]));
+
+  expect(await screen.findByText('This bot is not available to you')).toBeTruthy();
+  expect(openRequests()).toEqual([]);
+});
+
+it('closes the open bot when the address changes to one that is not available', async () => {
+  const router = openChat();
+  await screen.findByText('Chat is open');
+
+  await act(() => router.navigate('/chat/99'));
+
+  expect(screen.getByText('This bot is not available to you')).toBeTruthy();
+  expect(screen.queryByText('Chat is open')).toBeNull();
+  expect(useConversationStore.getState().currentBotId).toBeNull();
+});
+
+it('asks again after returning to a chat that failed to open meanwhile', async () => {
+  let fail: () => void = () => {};
+  const respond = baseRequest.getMockImplementation()!;
+  baseRequest.mockImplementation(request =>
+    request.method === METHOD.POST
+      ? new Promise((_, reject) => (fail = () => reject(new Error('Server error.'))))
+      : respond(request)
+  );
+  const router = openChat();
+  await screen.findByText('Chat is open');
+  await act(() => router.navigate('/'));
+  await act(async () => fail());
+  baseRequest.mockImplementation(respond);
+
+  await act(() => router.navigate('/chat/7'));
+
   expect(await screen.findByText('Chat is open')).toBeTruthy();
   expect(openRequests()).toHaveLength(2);
 });
