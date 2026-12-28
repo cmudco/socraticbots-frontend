@@ -62,23 +62,17 @@ export const useBot = (
 };
 
 /**
- * Get a bot to edit: read once, when the editor opens, and never from an older cached copy
+ * Get a bot to edit: read once when the editor opens, never from an older cached copy
  */
 export const useBotToEdit = (botGroupId: number, botId: number, enabled: boolean) => {
   const isAuthenticated = useIsAuthenticated();
-  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: botKeys.edit(botGroupId, botId),
-    queryFn: () =>
-      queryClient.fetchQuery({
-        queryKey: botKeys.detail(botGroupId, botId),
-        queryFn: () => botService.getBot(botGroupId, botId),
-        staleTime: 0,
-      }),
+    queryFn: () => botService.getBot(botGroupId, botId),
     enabled: enabled && isAuthenticated,
     staleTime: Infinity,
-    gcTime: 0, // Forgotten on leaving, so having data means it was read for this visit
+    gcTime: 0,
   });
 };
 
@@ -109,7 +103,7 @@ export const useCreateBot = () => {
       return botService.createBot(botGroupId, fullBotData);
     },
     onSuccess: (_, { botGroupId }) => {
-      // The answer to a create leaves out what the list shows, such as the owner.
+      // The create response has no owner, which the list needs.
       queryClient.invalidateQueries({ queryKey: botKeys.list(botGroupId) });
 
       // Update bot group's bots_count

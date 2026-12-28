@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { MAX_BOT_FILE_SIZE_MB } from '@/constants/botFiles';
+import { FILE_ERROR_MS, MAX_BOT_FILE_SIZE_MB } from '@/constants/botFiles';
 import { AlertCircle, Clock, Download, File, Info, Settings, Trash2, Upload } from 'lucide-react';
 
 import {
@@ -47,7 +47,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: filesData, isLoading, error } = useBotFiles(botGroupId, botId, { enablePolling });
-  const { mutate: uploadFile } = useUploadBotFile();
+  const { mutate: uploadFile } = useUploadBotFile(botId);
   const uploadingFiles = useUploadingBotFiles(botId);
   const removeMutation = useRemoveBotFile();
   const downloadMutation = useDownloadBotFile();
@@ -151,26 +151,25 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
       const skippedNames = files.filter(file => !validFiles.includes(file)).map(({ name }) => name);
       if (skippedNames.length > 0) {
         toast.error(
-          `Skipped: ${skippedNames.join(', ')}. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`
+          `Skipped: ${skippedNames.join(', ')}. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`,
+          FILE_ERROR_MS
         );
       }
 
-      if (validFiles.length > 0) {
-        const effectiveChunkSize =
-          user && typeof user.chunkSize === 'number' ? user.chunkSize : chunkSize;
-        const effectiveOverlapSize =
-          user && typeof user.overlapSize === 'number' ? user.overlapSize : overlapSize;
+      const effectiveChunkSize =
+        user && typeof user.chunkSize === 'number' ? user.chunkSize : chunkSize;
+      const effectiveOverlapSize =
+        user && typeof user.overlapSize === 'number' ? user.overlapSize : overlapSize;
 
-        validFiles.forEach(file =>
-          uploadFile({
-            botGroupId,
-            botId,
-            file,
-            chunkSize: effectiveChunkSize,
-            overlapSize: effectiveOverlapSize,
-          })
-        );
-      }
+      validFiles.forEach(file =>
+        uploadFile({
+          botGroupId,
+          botId,
+          file,
+          chunkSize: effectiveChunkSize,
+          overlapSize: effectiveOverlapSize,
+        })
+      );
     },
     [botGroupId, botId, uploadFile, user, chunkSize, overlapSize]
   );

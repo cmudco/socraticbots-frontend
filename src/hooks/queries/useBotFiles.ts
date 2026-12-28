@@ -1,3 +1,4 @@
+import { FILE_ERROR_MS } from '@/constants/botFiles';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BotFile, BotFileUploadRequest, botFileService } from '@/services/botFiles.service';
@@ -57,10 +58,10 @@ interface BotFileUpload extends BotFileUploadRequest {
   botId: number;
 }
 
-const uploadBotFileKey = ['upload-bot-file'];
+const uploadKey = (botId: number) => ['upload-bot-file', botId];
 
-// The backend rewrites the bot's file list on every upload, so uploads take turns. TanStack's
-// mutation `scope` would do this too, but it stops while the browser tab is in the background.
+// One at a time, because a large upload keeps a server worker busy. TanStack's mutation
+// `scope` would do this too, but it stops while the browser tab is in the background.
 let lastUpload: Promise<unknown> = Promise.resolve();
 
 const uploadInTurn = ({ botId, ...uploadData }: BotFileUpload) => {
@@ -69,28 +70,24 @@ const uploadInTurn = ({ botId, ...uploadData }: BotFileUpload) => {
   return upload;
 };
 
-export const useUploadBotFile = () => {
+export const useUploadBotFile = (botId: number) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: uploadBotFileKey,
+    mutationKey: uploadKey(botId),
     mutationFn: uploadInTurn,
-    onSuccess: (_, { botGroupId, botId }) => {
+    onSuccess: (_, { botGroupId }) => {
       queryClient.invalidateQueries({ queryKey: ['bot-files', botGroupId, botId] });
     },
     onError: (error, { file }) =>
-      toast.error(`"${file.name}" could not be uploaded. ${error.message}`),
+      toast.error(`"${file.name}" could not be uploaded. ${error.message}`, FILE_ERROR_MS),
   });
 };
 
 /** The bot's files still uploading or waiting, also after leaving the page and returning. */
 export const useUploadingBotFiles = (botId: number): File[] =>
   useMutationState({
-    filters: {
-      mutationKey: uploadBotFileKey,
-      status: 'pending',
-      predicate: ({ state }) => (state.variables as BotFileUpload).botId === botId,
-    },
+    filters: { mutationKey: uploadKey(botId), status: 'pending' },
     select: ({ state }) => (state.variables as BotFileUpload).file,
   });
 

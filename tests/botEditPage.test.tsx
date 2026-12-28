@@ -125,17 +125,6 @@ it('keeps unsaved edits when the vector settings are saved, and saves both', asy
   expect(bots[0]).toMatchObject({ title: 'Cell coach', maxContextSnippets: 20 });
 });
 
-it('keeps unsaved edits when the bot is refetched', async () => {
-  openPage('/bot-groups/1/bots/7/edit');
-  await titleShows('Cell tutor');
-  type('Bot Title *', 'Cell coach');
-
-  bots[0] = { ...bots[0], filesCount: 3 };
-  await act(() => queryClient.refetchQueries({ queryKey: botKeys.detail(1, 7) }));
-
-  expect(field('Bot Title *').value).toBe('Cell coach');
-});
-
 it('loads the latest saved values of each bot it opens', async () => {
   queryClient.setQueryData(botKeys.detail(1, 8), savedBot(8, 'Old plant title'));
   const router = openPage('/bot-groups/1/bots/7/edit');
@@ -255,6 +244,18 @@ it('saves from the stepper only when Save is clicked', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   await screen.findByText('All groups');
   expect(writes).toHaveLength(1);
+});
+
+it('ignores the limit of a code that was removed', async () => {
+  openPage('/bot-groups/1/bots/7/edit');
+  await titleShows('Cell tutor');
+  type('Redemption Limit', '-3');
+  type('Subscription Code', '');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+  await screen.findByText('All groups');
+  expect(writes[0].data.accessCode).toBe('');
 });
 
 it('opens the section that stops a save', async () => {

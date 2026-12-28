@@ -126,7 +126,7 @@ const Chat: React.FC = () => {
         ) : selected && isInactive ? (
           <BotUnavailable
             title={`${selected.title} is not available`}
-            reason="This bot is currently inactive. Choose another bot, or ask its creator to turn it back on."
+            reason="This bot is turned off. Choose another one."
           />
         ) : selected && failure ? (
           <BotUnavailable

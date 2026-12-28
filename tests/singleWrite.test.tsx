@@ -6,7 +6,9 @@ import { ReactQueryProvider } from '@/providers/ReactQueryProvider';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { useCreateBot } from '@/hooks/queries/useBots';
+import { useCloneBot, useCreateBot } from '@/hooks/queries/useBots';
+
+import { useToastStore } from '@/stores/ui/toastStore';
 
 import BotList from '@/components/bots/BotList';
 
@@ -67,4 +69,17 @@ it('clones once when the button is clicked again before the clone is ready', asy
   await act(async () => {});
 
   expect(writes()).toHaveLength(1);
+});
+
+it('says why a bot could not be cloned', async () => {
+  baseRequest.mockRejectedValue(new Error('Only the group owner can clone bots.'));
+  const { result } = renderHook(() => useCloneBot(), { wrapper: ReactQueryProvider });
+
+  await act(() =>
+    expect(result.current.mutateAsync({ botGroupId: 1, botId: 7 })).rejects.toThrow()
+  );
+
+  expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+    'Only the group owner can clone bots.',
+  ]);
 });

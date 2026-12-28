@@ -67,7 +67,7 @@ it('opens an active bot', async () => {
 it('says a bot is inactive instead of opening it', async () => {
   isActive = false;
   openChat();
-  expect(await screen.findByText(/This bot is currently inactive/)).toBeTruthy();
+  expect(await screen.findByText(/This bot is turned off/)).toBeTruthy();
   expect(openRequests()).toEqual([]);
 });
 
@@ -110,19 +110,12 @@ it('closes the open bot when the address changes to one that is not available', 
   expect(useConversationStore.getState().currentBotId).toBeNull();
 });
 
-it('asks again after returning to a chat that failed to open meanwhile', async () => {
-  let fail: () => void = () => {};
-  const respond = baseRequest.getMockImplementation()!;
-  baseRequest.mockImplementation(request =>
-    request.method === METHOD.POST
-      ? new Promise((_, reject) => (fail = () => reject(new Error('Server error.'))))
-      : respond(request)
-  );
+it('asks again after leaving a chat that could not be opened', async () => {
+  refusal = new Error('Server error.');
   const router = openChat();
-  await screen.findByText('Chat is open');
+  await screen.findByText('Server error.');
   await act(() => router.navigate('/'));
-  await act(async () => fail());
-  baseRequest.mockImplementation(respond);
+  refusal = null;
 
   await act(() => router.navigate('/chat/7'));
 

@@ -174,7 +174,7 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 min={0}
                 {...register('accessCodeLimit', { setValueAs: Number })}
                 placeholder="0"
-                className={errors.accessCodeLimit ? 'border-destructive' : ''}
+                aria-invalid={!!errors.accessCodeLimit}
               />
               {errors.accessCodeLimit && (
                 <p className="text-destructive text-sm">{errors.accessCodeLimit.message}</p>
@@ -233,7 +233,7 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 step="0.01"
                 {...register('budget')}
                 placeholder="1.00"
-                className={errors.budget ? 'border-destructive' : ''}
+                aria-invalid={!!errors.budget}
               />
               {errors.budget && <p className="text-destructive text-sm">{errors.budget.message}</p>}
               <p className="text-muted-foreground text-xs">
