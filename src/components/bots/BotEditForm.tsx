@@ -89,7 +89,7 @@ const SECTION_FIELDS: Record<string, object> = {
 // Component
 // ============================================================================
 
-/** Reads `bot` once, when it opens: give it a `key` per bot. */
+/** Reads `bot` when it opens: give it a `key` per bot. */
 const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
   const navigate = useNavigate();
   const isCreator = useIsCreator();
@@ -98,9 +98,10 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
   const isEdit = !!bot;
 
   // Form setup with React Hook Form + Zod
+  const openedValues = bot ? mapBotToFormData(bot) : DEFAULT_BOT_FORM_VALUES;
   const form = useForm<BotFormData>({
-    resolver: zodResolver(botFormSchema),
-    defaultValues: bot ? mapBotToFormData(bot) : DEFAULT_BOT_FORM_VALUES,
+    resolver: zodResolver(botFormSchema(openedValues)),
+    defaultValues: openedValues,
     mode: 'onChange',
   });
 
@@ -320,6 +321,7 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    aria-label="Accordion view"
                     onClick={() => setViewMode('accordion')}
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
@@ -340,6 +342,7 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    aria-label="Stepper view"
                     onClick={() => setViewMode('stepper')}
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
@@ -497,12 +500,13 @@ const BotEditForm: React.FC<BotEditFormProps> = ({ botGroupId, bot }) => {
                 </span>
 
                 {currentStep < sections.length - 1 ? (
-                  <Button type="button" onClick={goToNextStep}>
+                  // Without keys React turns this button into Save during the click, which submits.
+                  <Button key="next" type="button" onClick={goToNextStep}>
                     Next
                     <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button key="save" type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin" />

@@ -22,6 +22,7 @@ export const botKeys = {
   list: (botGroupId: number) => [...botKeys.lists(), botGroupId] as const,
   details: () => [...botKeys.all, 'detail'] as const,
   detail: (botGroupId: number, botId: number) => [...botKeys.details(), botGroupId, botId] as const,
+  edit: (botGroupId: number, botId: number) => [...botKeys.all, 'edit', botGroupId, botId] as const,
 };
 
 /**
@@ -57,6 +58,27 @@ export const useBot = (
     staleTime: 0, // Always fetch fresh data for individual bot
     gcTime: 10 * 60 * 1000,
     refetchInterval,
+  });
+};
+
+/**
+ * Get a bot to edit: read once, when the editor opens, and never from an older cached copy
+ */
+export const useBotToEdit = (botGroupId: number, botId: number, enabled: boolean) => {
+  const isAuthenticated = useIsAuthenticated();
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: botKeys.edit(botGroupId, botId),
+    queryFn: () =>
+      queryClient.fetchQuery({
+        queryKey: botKeys.detail(botGroupId, botId),
+        queryFn: () => botService.getBot(botGroupId, botId),
+        staleTime: 0,
+      }),
+    enabled: enabled && isAuthenticated,
+    staleTime: Infinity,
+    gcTime: 0, // Forgotten on leaving, so having data means it was read for this visit
   });
 };
 

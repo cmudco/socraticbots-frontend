@@ -3,9 +3,10 @@ import { useParams } from 'react-router-dom';
 
 import { Loader2 } from 'lucide-react';
 
-import { useBot } from '@/hooks/queries/useBots';
+import { useBotToEdit } from '@/hooks/queries/useBots';
 
 import BotEditForm from '@/components/bots/BotEditForm';
+import { Button } from '@/components/ui/button';
 
 const BotEditPage: React.FC = () => {
   const { botGroupId, botId } = useParams<{ botGroupId: string; botId?: string }>();
@@ -14,29 +15,25 @@ const BotEditPage: React.FC = () => {
   const numericBotGroupId = parseInt(botGroupId || '0', 10);
   const numericBotId = isEdit ? parseInt(botId, 10) : 0;
 
-  const {
-    data: bot,
-    isFetching,
-    isFetchedAfterMount,
-  } = useBot(numericBotGroupId, numericBotId, isEdit);
-
-  // The form reads the bot once, so it waits for the latest copy, not a cached one.
-  if (isFetching && !isFetchedAfterMount) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="text-primary h-8 w-8 animate-spin" />
-          <p className="text-muted-foreground">Loading bot...</p>
-        </div>
-      </div>
-    );
-  }
+  const { data: bot, isError, refetch } = useBotToEdit(numericBotGroupId, numericBotId, isEdit);
 
   if (isEdit && !bot) {
     return (
-      <p className="text-destructive py-8 text-center">
-        This bot could not be loaded. Please refresh the page.
-      </p>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+        {isError ? (
+          <>
+            <p className="text-destructive">This bot could not be loaded.</p>
+            <Button type="button" variant="outline" onClick={() => refetch()}>
+              Try again
+            </Button>
+          </>
+        ) : (
+          <>
+            <Loader2 className="text-primary h-8 w-8 animate-spin" />
+            <p className="text-muted-foreground">Loading bot...</p>
+          </>
+        )}
+      </div>
     );
   }
 

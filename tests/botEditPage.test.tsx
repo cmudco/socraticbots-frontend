@@ -3,7 +3,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 
 import { METHOD } from '@/constants/requests';
 import BotEditPage from '@/pages/BotEditPage';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -34,9 +34,12 @@ const savedBot = (id: number, title: string) => ({
   documentSimilarityThreshold: 0,
 });
 
+const BUDGET_MESSAGE = 'Set a budget limit between $1 and $20 for the public bot.';
+
 let bots: Record<string, unknown>[];
 let writes: FakeRequest[];
 let refuseWrites: Error | null;
+let refuseReads: Error | null;
 let queryClient: QueryClient;
 
 const respond = ({ url, method, data }: FakeRequest): unknown => {
@@ -47,7 +50,10 @@ const respond = ({ url, method, data }: FakeRequest): unknown => {
   if (!url.startsWith('bot-groups/1/bots/')) throw new Error(`Unexpected request: ${url}`);
 
   const bot = bots.find(({ id }) => url === `bot-groups/1/bots/${id}/`);
-  if (method === METHOD.GET) return bot;
+  if (method === METHOD.GET) {
+    if (refuseReads) throw refuseReads;
+    return bot;
+  }
   writes.push({ url, method, data });
   if (refuseWrites) throw refuseWrites;
   const saved = { ...bot, ...data };
@@ -91,13 +97,15 @@ beforeEach(() => {
   bots = [savedBot(7, 'Cell tutor'), savedBot(8, 'Plant tutor')];
   writes = [];
   refuseWrites = null;
-  queryClient = new QueryClient();
+  refuseReads = null;
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   baseRequest.mockImplementation(async (request: FakeRequest) => respond(request));
   useToastStore.getState().clear();
 });
 
 afterEach(() => {
   cleanup();
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
 });
 
@@ -138,6 +146,38 @@ it('loads the latest saved values of each bot it opens', async () => {
   await titleShows('Plant tutor');
 });
 
+it('opens the latest copy only, and keeps it open when the connection comes and goes', async () => {
+  queryClient.setQueryData(['userInfo'], { id: 1, isCreator: true });
+  queryClient.setQueryData(botKeys.detail(1, 7), savedBot(7, 'Old title'));
+  onlineManager.setOnline(false);
+  openPage('/bot-groups/1/bots/7/edit');
+  await act(async () => {});
+  expect(screen.queryByLabelText('Bot Title *')).toBeNull();
+
+  act(() => onlineManager.setOnline(true));
+  await titleShows('Cell tutor');
+  type('Bot Title *', 'Cell coach');
+
+  refuseReads = new Error('Server error.');
+  act(() => onlineManager.setOnline(false));
+  await act(async () => onlineManager.setOnline(true));
+  await act(() => queryClient.refetchQueries());
+  expect(field('Bot Title *').value).toBe('Cell coach');
+});
+
+it('offers to load again instead of opening an old copy', async () => {
+  queryClient.setQueryData(botKeys.detail(1, 7), savedBot(7, 'Old title'));
+  refuseReads = new Error('Server error.');
+  openPage('/bot-groups/1/bots/7/edit');
+
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  expect(screen.queryByLabelText('Bot Title *')).toBeNull();
+
+  refuseReads = null;
+  fireEvent.click(retry);
+  await titleShows('Cell tutor');
+});
+
 it('saves an empty redemption limit as no limit', async () => {
   openPage('/bot-groups/1/bots/7/edit');
   await titleShows('Cell tutor');
@@ -162,18 +202,59 @@ it.each(['-5', '1.5'])('explains why a redemption limit of %s is not saved', asy
   expect(writes).toEqual([]);
 });
 
-it('explains why a public budget over the maximum is not saved', async () => {
-  bots[0] = { ...bots[0], isPubliclyDeployed: true, budget: '5.00' };
+it.each([
+  ['raised over the maximum', { isPubliclyDeployed: true, budget: '5.00' }, '25'],
+  ['cleared', { isPubliclyDeployed: true, budget: '5.00' }, ''],
+])('explains why a public budget %s is not saved', async (_, saved, budget) => {
+  bots[0] = { ...bots[0], ...saved };
   openPage('/bot-groups/1/bots/7/edit');
   await titleShows('Cell tutor');
-  type('Budget Limit (USD)', '25');
+  type('Budget Limit (USD)', budget);
 
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-  await waitFor(() =>
-    expect(toasts()).toEqual(['Set a budget limit between $1 and $20 for the public bot.'])
-  );
+  await waitFor(() => expect(toasts()).toEqual([BUDGET_MESSAGE]));
   expect(writes).toEqual([]);
+});
+
+it('checks the budget when a bot is made public', async () => {
+  bots[0] = { ...bots[0], isPubliclyDeployed: false, budget: '50.00' };
+  openPage('/bot-groups/1/bots/7/edit');
+  await titleShows('Cell tutor');
+  fireEvent.click(screen.getByRole('switch', { name: 'Public Deployment' }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+  await waitFor(() => expect(toasts()).toEqual([BUDGET_MESSAGE]));
+  expect(writes).toEqual([]);
+});
+
+it.each(['50.00', '0.50'])('saves other edits to a public bot stored with $%s', async budget => {
+  bots[0] = { ...bots[0], isPubliclyDeployed: true, budget };
+  openPage('/bot-groups/1/bots/7/edit');
+  await titleShows('Cell tutor');
+  type('Bot Title *', 'Cell coach');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+  await screen.findByText('All groups');
+  expect(bots[0].title).toBe('Cell coach');
+});
+
+it('saves from the stepper only when Save is clicked', async () => {
+  openPage('/bot-groups/1/bots/7/edit');
+  await titleShows('Cell tutor');
+  fireEvent.click(screen.getByRole('button', { name: 'Stepper view' }));
+
+  while (screen.queryByRole('button', { name: 'Next' })) {
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  }
+  await act(async () => {});
+  expect(writes).toEqual([]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await screen.findByText('All groups');
+  expect(writes).toHaveLength(1);
 });
 
 it('opens the section that stops a save', async () => {

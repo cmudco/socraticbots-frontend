@@ -68,19 +68,27 @@ export const deploymentSchema = z.object({
 // Full Form Schema - Combines all steps
 // ============================================================================
 
-export const botFormSchema = basicInfoSchema
+const botFormFields = basicInfoSchema
   .merge(promptsSchema)
   .merge(quickPromptsSchema)
   .merge(themeSchema)
-  .merge(deploymentSchema)
-  .refine(
-    ({ isPubliclyDeployed, budget }) =>
-      !isPubliclyDeployed || (Number(budget) >= 1 && Number(budget) <= 20),
-    { path: ['budget'], error: 'Set a budget limit between $1 and $20 for the public bot.' }
-  );
+  .merge(deploymentSchema);
 
 /** Full form data type - inferred from Zod schema */
-export type BotFormData = z.infer<typeof botFormSchema>;
+export type BotFormData = z.infer<typeof botFormFields>;
+
+/** The form's rules, given the values it opened with. */
+export const botFormSchema = (opened: BotFormData) =>
+  botFormFields.refine(
+    ({ isPubliclyDeployed, budget }) => {
+      if (!isPubliclyDeployed) return true;
+      const amount = Number(budget);
+      // A public bot may already have a budget outside the range; only a new one must fit.
+      const isKept = opened.isPubliclyDeployed && amount === Number(opened.budget);
+      return isKept ? amount > 0 : amount >= 1 && amount <= 20;
+    },
+    { path: ['budget'], error: 'Set a budget limit between $1 and $20 for the public bot.' }
+  );
 
 /** Quick prompt item type */
 export type QuickPromptItem = z.infer<typeof quickPromptItemSchema>;
