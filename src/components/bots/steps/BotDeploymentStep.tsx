@@ -16,7 +16,13 @@ interface BotDeploymentStepProps {
 }
 
 const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
-  const { register, control, setValue, watch } = useFormContext<BotFormData>();
+  const {
+    register,
+    control,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useFormContext<BotFormData>();
   const [copySuccess, setCopySuccess] = useState(false);
   const [customCode, setCustomCode] = useState('');
 
@@ -166,9 +172,13 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 id="accessCodeLimit"
                 type="number"
                 min={0}
-                {...register('accessCodeLimit', { valueAsNumber: true })}
+                {...register('accessCodeLimit', { setValueAs: Number })}
                 placeholder="0"
+                aria-invalid={!!errors.accessCodeLimit}
               />
+              {errors.accessCodeLimit && (
+                <p className="text-destructive text-sm">{errors.accessCodeLimit.message}</p>
+              )}
               <p className="text-muted-foreground text-xs">{ACCESS_CODE_LIMIT_HINT}</p>
             </div>
 
@@ -223,7 +233,9 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 step="0.01"
                 {...register('budget')}
                 placeholder="1.00"
+                aria-invalid={!!errors.budget}
               />
+              {errors.budget && <p className="text-destructive text-sm">{errors.budget.message}</p>}
               <p className="text-muted-foreground text-xs">
                 Set a budget limit for anonymous public usage (minimum $1, maximum $20).
               </p>

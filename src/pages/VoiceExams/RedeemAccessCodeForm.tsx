@@ -6,6 +6,8 @@ import React, { useState } from 'react';
 
 import { useRedeemVoiceAccessCode } from '@/hooks/queries/useVoiceAgents';
 
+import { getErrorMessage } from '@/utils/errorHandler';
+
 interface RedeemAccessCodeFormProps {
   title: string;
   description: string;
@@ -27,8 +29,8 @@ const RedeemAccessCodeForm: React.FC<RedeemAccessCodeFormProps> = ({
     try {
       await redeemCode.mutateAsync(accessCode.trim());
       setAccessCode('');
-    } catch {
-      setRedeemError('Invalid access code. Please try again.');
+    } catch (error) {
+      setRedeemError(getErrorMessage(error));
     }
   };
 

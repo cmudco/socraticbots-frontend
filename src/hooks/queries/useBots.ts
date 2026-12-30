@@ -4,6 +4,8 @@ import { useIsAuthenticated } from '@/hooks/queries/useUser';
 
 import { botService } from '@/services/bots.service';
 
+import { toast } from '@/utils/toast';
+
 import {
   Bot,
   BotModelPreferenceRequest,
@@ -20,6 +22,7 @@ export const botKeys = {
   list: (botGroupId: number) => [...botKeys.lists(), botGroupId] as const,
   details: () => [...botKeys.all, 'detail'] as const,
   detail: (botGroupId: number, botId: number) => [...botKeys.details(), botGroupId, botId] as const,
+  edit: (botGroupId: number, botId: number) => [...botKeys.all, 'edit', botGroupId, botId] as const,
 };
 
 /**
@@ -59,6 +62,21 @@ export const useBot = (
 };
 
 /**
+ * Get a bot to edit: read once when the editor opens, never from an older cached copy
+ */
+export const useBotToEdit = (botGroupId: number, botId: number, enabled: boolean) => {
+  const isAuthenticated = useIsAuthenticated();
+
+  return useQuery({
+    queryKey: botKeys.edit(botGroupId, botId),
+    queryFn: () => botService.getBot(botGroupId, botId),
+    enabled: enabled && isAuthenticated,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+};
+
+/**
  * Create a new bot
  */
 export const useCreateBot = () => {
@@ -84,11 +102,9 @@ export const useCreateBot = () => {
       };
       return botService.createBot(botGroupId, fullBotData);
     },
-    onSuccess: (newBot: Bot, { botGroupId }) => {
-      // Optimistically update the bots list
-      queryClient.setQueryData<Bot[]>(botKeys.list(botGroupId), oldBots => {
-        return oldBots ? [...oldBots, newBot] : [newBot];
-      });
+    onSuccess: (_, { botGroupId }) => {
+      // The create response has no owner, which the list needs.
+      queryClient.invalidateQueries({ queryKey: botKeys.list(botGroupId) });
 
       // Update bot group's bots_count
       queryClient.invalidateQueries({ queryKey: botGroupKeys.detail(botGroupId) });
@@ -250,8 +266,6 @@ export const useCloneBot = () => {
       queryClient.invalidateQueries({ queryKey: botGroupKeys.detail(botGroupId) });
       queryClient.invalidateQueries({ queryKey: botGroupKeys.lists() });
     },
-    onError: error => {
-      console.error('Failed to clone bot:', error);
-    },
+    onError: error => toast.error(error.message),
   });
 };
