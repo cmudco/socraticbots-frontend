@@ -19,10 +19,9 @@ import { Button } from '@/components/ui/button';
 import {
   AIConfigSection,
   AdvancedSettingsSection,
+  AssignmentRuntimeSection,
   BasicInfoSection,
   ExamConfigSection,
-  MistralAdvancedSection,
-  ProviderSection,
 } from '@/components/voice-agents/sections';
 
 const VoiceAgentCreate: React.FC = () => {
@@ -112,11 +111,10 @@ const VoiceAgentCreate: React.FC = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <ProviderSection />
         <BasicInfoSection showAccessCode />
         <ExamConfigSection />
         <AIConfigSection />
-        <MistralAdvancedSection />
+        <AssignmentRuntimeSection />
         <AdvancedSettingsSection collapsible />
 
         {/* Submit Button */}
