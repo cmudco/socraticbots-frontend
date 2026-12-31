@@ -17,9 +17,6 @@ export function ReactQueryProvider({ children }: ReactQueryProviderProps) {
             retry: 3,
             refetchOnWindowFocus: false,
           },
-          mutations: {
-            retry: 1,
-          },
         },
       })
   );

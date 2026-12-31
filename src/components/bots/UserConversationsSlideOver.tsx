@@ -141,7 +141,7 @@ const UserConversationsSlideOver: React.FC<UserConversationsSlideOverProps> = ({
                   {getAccessTypeLabel(user?.accessType || '')}
                 </Badge>
                 <Badge variant="outline" className="bg-muted/50 dark:bg-muted/30 text-xs">
-                  Code: {user?.accessCode}
+                  Code: {user?.accessCode ?? 'deleted'}
                 </Badge>
                 {user?.isCreator && (
                   <Badge className="border-purple-200 bg-purple-100 text-xs text-purple-800 dark:border-purple-800 dark:bg-purple-900/50 dark:text-purple-200">

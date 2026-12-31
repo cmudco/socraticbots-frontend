@@ -215,7 +215,9 @@ const BotBasicInfoStep: React.FC<BotBasicInfoStepProps> = ({ botId }) => {
               <div>
                 <Label htmlFor="isActive">Bot Status</Label>
                 <p className="text-muted-foreground text-xs">
-                  {field.value ? 'Bot is active' : 'Bot is hidden from users'}
+                  {field.value
+                    ? 'Bot is active'
+                    : 'Bot is inactive: it is greyed out in Chat and nobody can select it'}
                 </p>
               </div>
               <Switch id="isActive" checked={field.value} onCheckedChange={field.onChange} />

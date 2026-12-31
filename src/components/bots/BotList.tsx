@@ -102,6 +102,7 @@ const BotList: React.FC<BotListProps> = ({
               onDelete={() => handleDeleteBot(bot)}
               onView={() => handleOpenViewModal(bot)}
               onClone={() => handleCloneBot(bot)}
+              isCloning={cloneBotMutation.isPending}
             />
           ))}
         </div>

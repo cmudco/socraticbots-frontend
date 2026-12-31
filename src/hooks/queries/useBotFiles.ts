@@ -1,8 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FILE_ERROR_MS } from '@/constants/botFiles';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { BotFile, BotFileUploadRequest, botFileService } from '@/services/botFiles.service';
 
 import { FileStatus } from '@/utils/fileStatus';
+import { saveBlob } from '@/utils/saveBlob';
+import { toast } from '@/utils/toast';
 
 export const useBotFiles = (
   botGroupId: number,
@@ -50,29 +53,43 @@ export const useBotFiles = (
   };
 };
 
-export const useUploadBotFiles = () => {
+interface BotFileUpload extends BotFileUploadRequest {
+  botGroupId: number;
+  botId: number;
+}
+
+const uploadKey = (botId: number) => ['upload-bot-file', botId];
+
+// One at a time, because a large upload keeps a server worker busy. TanStack's mutation
+// `scope` would do this too, but it stops while the browser tab is in the background.
+let lastUpload: Promise<unknown> = Promise.resolve();
+
+const uploadInTurn = ({ botId, ...uploadData }: BotFileUpload) => {
+  const upload = lastUpload.then(() => botFileService.uploadBotFile(botId, uploadData));
+  lastUpload = upload.catch(() => undefined);
+  return upload;
+};
+
+export const useUploadBotFile = (botId: number) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      botGroupId,
-      botId,
-      uploadData,
-    }: {
-      botGroupId: number;
-      botId: number;
-      uploadData: BotFileUploadRequest;
-    }) => {
-      return botFileService.uploadBotFiles(botGroupId, botId, uploadData);
+    mutationKey: uploadKey(botId),
+    mutationFn: uploadInTurn,
+    onSuccess: (_, { botGroupId }) => {
+      queryClient.invalidateQueries({ queryKey: ['bot-files', botGroupId, botId] });
     },
-    onSuccess: (_, variables) => {
-      // Invalidate bot files query to refresh the list
-      queryClient.invalidateQueries({
-        queryKey: ['bot-files', variables.botGroupId, variables.botId],
-      });
-    },
+    onError: (error, { file }) =>
+      toast.error(`"${file.name}" could not be uploaded. ${error.message}`, FILE_ERROR_MS),
   });
 };
+
+/** The bot's files still uploading or waiting, also after leaving the page and returning. */
+export const useUploadingBotFiles = (botId: number): File[] =>
+  useMutationState({
+    filters: { mutationKey: uploadKey(botId), status: 'pending' },
+    select: ({ state }) => (state.variables as BotFileUpload).file,
+  });
 
 export const useRemoveBotFile = () => {
   const queryClient = useQueryClient();
@@ -99,3 +116,11 @@ export const useRemoveBotFile = () => {
     },
   });
 };
+
+export const useDownloadBotFile = () =>
+  useMutation({
+    mutationFn: ({ botId, file }: { botId: number; file: BotFile }) =>
+      botFileService.downloadBotFile(botId, file.id),
+    onSuccess: (blob, { file }) => saveBlob(blob, file.name),
+    onError: () => toast.error('The file could not be downloaded. Please try again.'),
+  });

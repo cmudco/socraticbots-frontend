@@ -5,7 +5,7 @@ import type { SendMessagePayload } from '@/types/socket';
 import { isProgressTrackingConfigured } from './progressTracking';
 
 /** DARE's socket uses camelCase routing keys and snake_case generation options.
- * Keep this wire boundary shared by authenticated and public Socratic chat.
+ * Only signed-in chat sends these; for a visitor DARE reads the bot's settings itself.
  */
 export function buildBotChatPayload(
   bot: Bot,

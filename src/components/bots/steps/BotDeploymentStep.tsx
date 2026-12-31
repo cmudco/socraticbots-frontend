@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
+import { ACCESS_CODE_DELETE_HINT, ACCESS_CODE_LIMIT_HINT } from '@/constants/accessCode';
 import type { BotFormData } from '@/schemas/botFormSchema';
 import { CheckCircle, Copy, RefreshCw, Trash2 } from 'lucide-react';
 
@@ -15,7 +16,13 @@ interface BotDeploymentStepProps {
 }
 
 const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
-  const { register, control, setValue, watch } = useFormContext<BotFormData>();
+  const {
+    register,
+    control,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useFormContext<BotFormData>();
   const [copySuccess, setCopySuccess] = useState(false);
   const [customCode, setCustomCode] = useState('');
 
@@ -165,12 +172,14 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 id="accessCodeLimit"
                 type="number"
                 min={0}
-                {...register('accessCodeLimit', { valueAsNumber: true })}
+                {...register('accessCodeLimit', { setValueAs: Number })}
                 placeholder="0"
+                aria-invalid={!!errors.accessCodeLimit}
               />
-              <p className="text-muted-foreground text-xs">
-                Maximum number of students who can redeem this code. 0 = unlimited.
-              </p>
+              {errors.accessCodeLimit && (
+                <p className="text-destructive text-sm">{errors.accessCodeLimit.message}</p>
+              )}
+              <p className="text-muted-foreground text-xs">{ACCESS_CODE_LIMIT_HINT}</p>
             </div>
 
             <div className="flex gap-2">
@@ -183,6 +192,7 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 Delete Code
               </Button>
             </div>
+            <p className="text-muted-foreground text-xs">{ACCESS_CODE_DELETE_HINT}</p>
           </div>
         )}
       </div>
@@ -223,7 +233,9 @@ const BotDeploymentStep: React.FC<BotDeploymentStepProps> = ({ botId }) => {
                 step="0.01"
                 {...register('budget')}
                 placeholder="1.00"
+                aria-invalid={!!errors.budget}
               />
+              {errors.budget && <p className="text-destructive text-sm">{errors.budget.message}</p>}
               <p className="text-muted-foreground text-xs">
                 Set a budget limit for anonymous public usage (minimum $1, maximum $20).
               </p>

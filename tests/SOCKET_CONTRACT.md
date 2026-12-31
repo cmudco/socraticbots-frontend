@@ -23,7 +23,7 @@ The chat protocol the Socratic Bots frontend shares with the DARE frontend and D
 
 ## Changes made during audit
 
-- Replaced separate public/authenticated payload construction with `buildBotChatPayload`; both adapters inject their current conversation ID.
+- Signed-in chat builds its payload with `buildBotChatPayload`. A signed-out visitor sends only `message` and `images`, and DARE reads the bot's settings from the Socratic Bots backend. Both adapters inject their current conversation ID.
 - Replaced stale duplicate public auth type with the configuration source; corrected optional acknowledgement success, nullable/string cost and bot metadata/retrieval declarations.
 - Both message stores retain the same received diagnostics and map persisted sender/model fields. The details button remains creator-only; storing fields already returned by the server does not grant new API access.
 

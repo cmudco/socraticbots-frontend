@@ -36,7 +36,6 @@ export const quickPromptItemSchema = z.object({
   id: z.number().optional(),
   title: z.string(),
   prompt: z.string(),
-  order: z.number(),
 });
 
 export const quickPromptsSchema = z.object({
@@ -67,14 +66,36 @@ export const deploymentSchema = z.object({
 // Full Form Schema - Combines all steps
 // ============================================================================
 
-export const botFormSchema = basicInfoSchema
+const botFormFields = basicInfoSchema
   .merge(promptsSchema)
   .merge(quickPromptsSchema)
   .merge(themeSchema)
   .merge(deploymentSchema);
 
 /** Full form data type - inferred from Zod schema */
-export type BotFormData = z.infer<typeof botFormSchema>;
+export type BotFormData = z.infer<typeof botFormFields>;
+
+/** The form's rules, given the values it opened with. */
+export const botFormSchema = (opened: BotFormData) =>
+  botFormFields
+    .refine(
+      ({ accessCode, accessCodeLimit }) =>
+        !accessCode || (Number.isInteger(accessCodeLimit) && accessCodeLimit >= 0),
+      {
+        path: ['accessCodeLimit'],
+        error: 'Enter a whole number, 0 or higher, as the redemption limit.',
+      }
+    )
+    .refine(
+      ({ isPubliclyDeployed, budget }) => {
+        if (!isPubliclyDeployed) return true;
+        const amount = Number(budget);
+        // A public bot may already have a budget outside the range; only a new one must fit.
+        const isKept = opened.isPubliclyDeployed && amount === Number(opened.budget);
+        return isKept ? amount > 0 : amount >= 1 && amount <= 20;
+      },
+      { path: ['budget'], error: 'Set a budget limit between $1 and $20 for the public bot.' }
+    );
 
 /** Quick prompt item type */
 export type QuickPromptItem = z.infer<typeof quickPromptItemSchema>;
@@ -148,7 +169,6 @@ export function mapBotToFormData(bot: {
     id?: number;
     title: string;
     prompt: string;
-    order?: number;
   }> | null;
   theme?: {
     primaryColor?: string;
@@ -183,11 +203,10 @@ export function mapBotToFormData(bot: {
     chatHistoryLimit: bot.chatHistoryLimit ?? 0,
     trackingHistoryLimit: bot.trackingHistoryLimit ?? 0,
     // Quick Prompts
-    quickPrompts: (bot.quickPrompts || []).map((qp, i) => ({
+    quickPrompts: (bot.quickPrompts || []).map(qp => ({
       id: qp.id,
       title: qp.title,
       prompt: qp.prompt,
-      order: qp.order ?? i,
     })),
     // Theme
     primaryColor: bot.theme?.primaryColor || '#8b5cf6',
@@ -220,10 +239,10 @@ export function mapFormDataToPayload(data: BotFormData) {
     ragMode: data.ragMode,
     isAdvanced: data.isAdvanced,
     // Prompts
-    greeting: data.greeting || undefined,
-    chatPrompt: data.chatPrompt || undefined,
-    trackingPrompt: data.trackingPrompt || undefined,
-    learningGoals: data.learningGoals || undefined,
+    greeting: data.greeting,
+    chatPrompt: data.chatPrompt,
+    trackingPrompt: data.trackingPrompt,
+    learningGoals: data.learningGoals,
     chatHistoryLimit: data.chatHistoryLimit,
     trackingHistoryLimit: data.trackingHistoryLimit,
     // Quick Prompts
@@ -232,7 +251,7 @@ export function mapFormDataToPayload(data: BotFormData) {
       .map((qp, i) => ({
         title: qp.title,
         prompt: qp.prompt,
-        order: qp.order ?? i,
+        order: i,
       })),
     // Theme
     theme: {
@@ -246,7 +265,7 @@ export function mapFormDataToPayload(data: BotFormData) {
       messageSpacing: data.messageSpacing,
     },
     // Deployment
-    accessCode: data.accessCode || undefined,
+    accessCode: data.accessCode,
     accessCodeLimit: data.accessCodeLimit,
     isPubliclyDeployed: data.isPubliclyDeployed,
     budget: data.budget ? parseFloat(data.budget) : undefined,

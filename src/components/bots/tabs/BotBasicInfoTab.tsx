@@ -261,7 +261,7 @@ const BotBasicInfoTab = forwardRef<FormikProps<FormValues>, BotBasicInfoTabProps
                     <p className="text-muted-foreground text-xs">
                       {isActive
                         ? 'Bot is active and available for use'
-                        : 'Bot is inactive and hidden from users'}
+                        : 'Bot is inactive: it is greyed out in Chat and nobody can select it'}
                     </p>
                   </div>
                   <Switch

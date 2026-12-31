@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { voiceAgentService } from '@/services/voiceAgent.service';
 
+import { saveBlob } from '@/utils/saveBlob';
+
 import { VoiceConversation, VoiceConversationListItem } from '@/types/voiceAgent';
 
 import { voiceAgentKeys } from './useVoiceAgents';
@@ -96,16 +98,7 @@ export function useSyncConversationTranscript() {
 export function useExportTranscriptPdf() {
   return useMutation<{ blob: Blob; filename: string }, Error, number>({
     mutationFn: (id: number) => voiceAgentService.exportTranscriptPdf(id),
-    onSuccess: ({ blob, filename }) => {
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    },
+    onSuccess: ({ blob, filename }) => saveBlob(blob, filename),
   });
 }
 
@@ -115,15 +108,6 @@ export function useExportTranscriptPdf() {
 export function useExportAllTranscripts() {
   return useMutation<{ blob: Blob; filename: string }, Error, number | undefined>({
     mutationFn: (agentId?: number) => voiceAgentService.exportAllTranscriptsPdf(agentId),
-    onSuccess: ({ blob, filename }) => {
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    },
+    onSuccess: ({ blob, filename }) => saveBlob(blob, filename),
   });
 }

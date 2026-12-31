@@ -16,9 +16,10 @@ interface BotItemProps {
   onDelete: () => void;
   onView?: () => void;
   onClone?: () => void;
+  isCloning?: boolean;
 }
 
-const BotItem: React.FC<BotItemProps> = ({ bot, onEdit, onDelete, onView, onClone }) => {
+const BotItem: React.FC<BotItemProps> = ({ bot, onEdit, onDelete, onView, onClone, isCloning }) => {
   const user = useUser();
   const isCreator = useIsCreator();
   const canManage = isCreator && user?.id === bot.createdById;
@@ -67,6 +68,7 @@ const BotItem: React.FC<BotItemProps> = ({ bot, onEdit, onDelete, onView, onClon
           onDelete={onDelete}
           onView={onView}
           onClone={onClone}
+          isCloning={isCloning}
           editTitle="Edit bot"
           deleteTitle="Delete bot"
           viewTitle="View bot details"

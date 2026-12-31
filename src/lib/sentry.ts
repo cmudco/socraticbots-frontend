@@ -7,6 +7,8 @@ const dsn = (
 
 export const sentryEnabled = Boolean(dsn);
 
+const withoutQuery = (url: string) => url.split('?')[0];
+
 export function initSentry(): void {
   if (!dsn) return;
   Sentry.init({
@@ -14,6 +16,8 @@ export function initSentry(): void {
     environment:
       (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) || import.meta.env.MODE,
     integrations: [
+      // Console arguments can hold anything, including voice transcripts.
+      Sentry.breadcrumbsIntegration({ console: false }),
       Sentry.browserTracingIntegration(),
       ...(import.meta.env.DEV
         ? []
@@ -29,6 +33,22 @@ export function initSentry(): void {
     replaysSessionSampleRate: import.meta.env.DEV ? 0 : 0.1,
     replaysOnErrorSampleRate: import.meta.env.DEV ? 0 : 1.0,
     sendDefaultPii: false,
+    // The voice runtime takes its session token in the query string. Session
+    // replay reads requests from these breadcrumbs too.
+    beforeBreadcrumb: breadcrumb => {
+      if (typeof breadcrumb.data?.url === 'string') {
+        breadcrumb.data.url = withoutQuery(breadcrumb.data.url);
+      }
+      return breadcrumb;
+    },
+    beforeSendSpan: span => {
+      for (const key of ['url', 'http.url']) {
+        const url = span.data[key];
+        if (typeof url === 'string') span.data[key] = withoutQuery(url);
+      }
+      delete span.data['http.query'];
+      return span;
+    },
     beforeSend: import.meta.env.DEV
       ? event => ({
           type: event.type,

@@ -130,13 +130,6 @@ const BotChatInput: React.FC<BotChatInputProps> = ({ className = '' }) => {
               autoComplete="off"
               autoFocus
             />
-
-            {/* Character counter for long messages */}
-            {inputMessage.length > 500 && (
-              <div className="text-muted-foreground absolute -top-6 right-2 text-xs">
-                {inputMessage.length}/2000
-              </div>
-            )}
           </div>
 
           {/* Send/Stop Button */}

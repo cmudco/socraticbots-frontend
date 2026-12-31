@@ -19,11 +19,9 @@ export interface BotFile {
 }
 
 export interface BotFileUploadRequest {
-  files: FileList;
-  names?: string[];
-  tags?: string[];
-  chunkSize?: number;
-  overlapSize?: number;
+  file: File;
+  chunkSize: number;
+  overlapSize: number;
 }
 
 export interface BotFileListResponse {
@@ -43,42 +41,17 @@ class BotFileService {
   }
 
   /**
-   * Upload files to a bot via DARE backend
+   * Upload one file to a bot via DARE backend
    */
-  async uploadBotFiles(
-    _botGroupId: number,
+  async uploadBotFile(
     botId: number,
-    uploadData: BotFileUploadRequest
+    { file, chunkSize, overlapSize }: BotFileUploadRequest
   ): Promise<BotFileListResponse> {
     const formData = new FormData();
-
-    // Add files and names to FormData (following DARE pattern)
-    Array.from(uploadData.files).forEach(file => {
-      formData.append('files', file);
-      formData.append('names', file.name); // Always send the file name
-    });
-
-    // Add additional custom names if provided (optional override)
-    if (uploadData.names) {
-      uploadData.names.forEach(name => {
-        formData.append('names', name);
-      });
-    }
-
-    // Add optional tags
-    if (uploadData.tags) {
-      uploadData.tags.forEach(tag => {
-        formData.append('tags', tag);
-      });
-    }
-
-    // Include chunking settings if provided
-    if (typeof uploadData.chunkSize === 'number') {
-      formData.append('chunk_size', String(uploadData.chunkSize));
-    }
-    if (typeof uploadData.overlapSize === 'number') {
-      formData.append('overlap_size', String(uploadData.overlapSize));
-    }
+    formData.append('files', file);
+    formData.append('names', file.name);
+    formData.append('chunk_size', String(chunkSize));
+    formData.append('overlap_size', String(overlapSize));
 
     return baseRequest<BotFileListResponse>({
       url: `files/bots/${botId}/`,
@@ -108,17 +81,14 @@ class BotFileService {
   }
 
   /**
-   * Get file download URL
+   * Download the original file
    */
-  getFileDownloadUrl(_botGroupId: number, botId: number, fileId: number): string {
-    return `/api/files/bots/${botId}/${fileId}/download/`;
-  }
-
-  /**
-   * Get secure file serving URL
-   */
-  getSecureFileUrl(fileId: number): string {
-    return `/api/files/serve/${fileId}/`;
+  async downloadBotFile(botId: number, fileId: number): Promise<Blob> {
+    const { blob } = await baseRequest({
+      url: `files/bots/${botId}/${fileId}/download/`,
+      responseType: 'blob',
+    });
+    return blob;
   }
 }
 

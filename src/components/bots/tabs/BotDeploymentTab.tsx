@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 
+import { ACCESS_CODE_DELETE_HINT, ACCESS_CODE_LIMIT_HINT } from '@/constants/accessCode';
 import { CheckCircle, Copy, ExternalLink, Globe, RefreshCw } from 'lucide-react';
 
 import { useIsCreator } from '@/hooks/queries/useUser';
@@ -330,7 +331,7 @@ const BotDeploymentTab: React.FC<BotDeploymentTabProps> = ({ botId }) => {
                 <Label>Redemptions</Label>
                 <div className="text-sm">
                   <span className="font-mono">
-                    {accessCodeUsed || 0} / {accessCodeLimit}
+                    {accessCodeUsed || 0} / {accessCodeLimit || 'no limit'}
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm">
@@ -348,9 +349,7 @@ const BotDeploymentTab: React.FC<BotDeploymentTabProps> = ({ botId }) => {
                   onChange={handleLimitChange}
                   placeholder="0"
                 />
-                <p className="text-muted-foreground text-sm">
-                  Set how many students can redeem this code. 0 means no redemptions allowed.
-                </p>
+                <p className="text-muted-foreground text-sm">{ACCESS_CODE_LIMIT_HINT}</p>
               </div>
 
               <div className="flex space-x-2">
@@ -362,6 +361,7 @@ const BotDeploymentTab: React.FC<BotDeploymentTabProps> = ({ botId }) => {
                   Delete Code
                 </Button>
               </div>
+              <p className="text-muted-foreground text-sm">{ACCESS_CODE_DELETE_HINT}</p>
 
               {copySuccess && (
                 <Alert>

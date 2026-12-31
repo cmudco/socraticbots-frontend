@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 
 import { useUser } from '@/hooks/queries/useUser';
 
@@ -32,7 +32,7 @@ const Home: React.FC = () => {
                 Join educators who are revolutionizing learning with AI-powered conversations that
                 adapt, engage, and track student progress.
               </CardDescription>
-              <div className="flex flex-col justify-center gap-4 sm:flex-row">
+              <div className="flex justify-center">
                 <Button
                   size="lg"
                   className="bg-primary hover:bg-primary/90"
@@ -41,14 +41,6 @@ const Home: React.FC = () => {
                   <BookOpen className="mr-2 h-5 w-5" />
                   Create Your First Chatbot Group
                   <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-primary text-primary hover:bg-primary/10"
-                >
-                  <Brain className="mr-2 h-5 w-5" />
-                  Explore Sample Bots
                 </Button>
               </div>
             </div>

@@ -1,13 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import React, { useMemo, useState } from 'react';
+import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
   type BotFormData,
   DEFAULT_BOT_FORM_VALUES,
+  basicInfoSchema,
   botFormSchema,
+  deploymentSchema,
   mapBotToFormData,
   mapFormDataToPayload,
+  promptsSchema,
+  quickPromptsSchema,
+  themeSchema,
 } from '@/schemas/botFormSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -29,7 +34,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-import { useBot, useCreateBot, useUpdateBot } from '@/hooks/queries/useBots';
+import { useBotToEdit, useCreateBot, useUpdateBot } from '@/hooks/queries/useBots';
 import { useIsCreator } from '@/hooks/queries/useUser';
 
 import { useToastStore } from '@/stores/ui/toastStore';
@@ -61,6 +66,8 @@ interface ConfigSection {
   optional?: boolean;
   creatorOnly?: boolean;
   editOnly?: boolean;
+  /** Holds the fields the section shows. */
+  schema?: { shape: object };
 }
 
 // ============================================================================
@@ -78,12 +85,17 @@ const BotEditPage: React.FC = () => {
   const numericBotId = isEdit ? parseInt(botId || '0', 10) : 0;
 
   // Fetch bot data for edit mode
-  const { data: bot, isLoading: botLoading } = useBot(numericBotGroupId, numericBotId, isEdit);
+  const {
+    data: bot,
+    isError: botFailed,
+    refetch,
+  } = useBotToEdit(numericBotGroupId, numericBotId, isEdit);
 
   // Form setup with React Hook Form + Zod
+  const openedValues = bot ? mapBotToFormData(bot) : DEFAULT_BOT_FORM_VALUES;
   const form = useForm<BotFormData>({
-    resolver: zodResolver(botFormSchema),
-    defaultValues: DEFAULT_BOT_FORM_VALUES,
+    resolver: zodResolver(botFormSchema(openedValues)),
+    values: openedValues,
     mode: 'onChange',
   });
 
@@ -108,12 +120,14 @@ const BotEditPage: React.FC = () => {
         title: 'Basic Info',
         description: 'Title, subject, agent, and settings',
         icon: <Settings className="h-5 w-5" />,
+        schema: basicInfoSchema,
       },
       {
         id: 'prompts',
         title: 'Prompts',
         description: 'Greeting and system prompts',
         icon: <Sparkles className="h-5 w-5" />,
+        schema: promptsSchema,
         optional: true,
       },
       {
@@ -121,6 +135,7 @@ const BotEditPage: React.FC = () => {
         title: 'Quick Prompts',
         description: 'Shortcut buttons for common actions',
         icon: <Zap className="h-5 w-5" />,
+        schema: quickPromptsSchema,
         optional: true,
       },
       {
@@ -128,6 +143,7 @@ const BotEditPage: React.FC = () => {
         title: 'Theme',
         description: 'Colors and visual styling',
         icon: <Paintbrush className="h-5 w-5" />,
+        schema: themeSchema,
         optional: true,
       },
       {
@@ -144,6 +160,7 @@ const BotEditPage: React.FC = () => {
         title: 'Deployment',
         description: 'Subscription codes and public settings',
         icon: <Rocket className="h-5 w-5" />,
+        schema: deploymentSchema,
         optional: true,
         creatorOnly: true,
         editOnly: true,
@@ -171,14 +188,6 @@ const BotEditPage: React.FC = () => {
       optional: section.optional,
     }));
   }, [sections]);
-
-  // Load bot data when editing
-  useEffect(() => {
-    if (isEdit && bot) {
-      const formData = mapBotToFormData(bot);
-      form.reset(formData);
-    }
-  }, [isEdit, bot]);
 
   // Toggle section open/closed (accordion mode)
   const toggleSection = (sectionId: string) => {
@@ -239,6 +248,14 @@ const BotEditPage: React.FC = () => {
     }
   };
 
+  const showFirstError = (errors: FieldErrors<BotFormData>) => {
+    const [field, error] = Object.entries(errors)[0];
+    addToast({ message: error.message ?? 'Check the form and try again.', type: 'error' });
+    const index = sections.findIndex(({ schema }) => schema && field in schema.shape);
+    setOpenSections(prev => [...new Set([...prev, sections[index].id])]);
+    setCurrentStep(index);
+  };
+
   // Render section content
   const renderSectionContent = (sectionId: string) => {
     switch (sectionId) {
@@ -260,12 +277,23 @@ const BotEditPage: React.FC = () => {
   };
 
   // Loading state
-  if (isEdit && botLoading) {
+  if (isEdit && !bot) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="text-primary h-8 w-8 animate-spin" />
-          <p className="text-muted-foreground">Loading bot...</p>
+          {botFailed ? (
+            <>
+              <p className="text-destructive">This bot could not be loaded.</p>
+              <Button type="button" variant="outline" onClick={() => refetch()}>
+                Try again
+              </Button>
+            </>
+          ) : (
+            <>
+              <Loader2 className="text-primary h-8 w-8 animate-spin" />
+              <p className="text-muted-foreground">Loading bot...</p>
+            </>
+          )}
         </div>
       </div>
     );
@@ -276,7 +304,12 @@ const BotEditPage: React.FC = () => {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto w-full max-w-[80%] px-4 py-6">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit, showFirstError)}
+        // "relative" keeps Radix's hidden selects inside the form, so focusing a field doesn't scroll the page.
+        className="relative mx-auto w-full max-w-[80%] px-4 py-6"
+      >
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -308,6 +341,7 @@ const BotEditPage: React.FC = () => {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    aria-label="Accordion view"
                     onClick={() => setViewMode('accordion')}
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
@@ -328,6 +362,7 @@ const BotEditPage: React.FC = () => {
                 <TooltipTrigger asChild>
                   <button
                     type="button"
+                    aria-label="Stepper view"
                     onClick={() => setViewMode('stepper')}
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
@@ -364,6 +399,7 @@ const BotEditPage: React.FC = () => {
                   {/* Section Header */}
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleSection(section.id)}
                     className={cn(
                       'flex w-full items-center gap-4 p-4 text-left transition-colors',
@@ -484,12 +520,13 @@ const BotEditPage: React.FC = () => {
                 </span>
 
                 {currentStep < sections.length - 1 ? (
-                  <Button type="button" onClick={goToNextStep}>
+                  // The keys stop React from turning this button into Save mid-click, which would submit.
+                  <Button key="next" type="button" onClick={goToNextStep}>
                     Next
                     <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button key="save" type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <span className="flex items-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin" />

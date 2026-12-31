@@ -10,6 +10,7 @@ import { useConversationStore } from '@/stores/core/conversationStore';
 
 import { isProgressTrackingConfigured } from '@/utils/progressTracking';
 
+import BotUnavailable from '@/components/chat/BotUnavailable';
 import ChatHeader from '@/components/chat/ChatHeader';
 import TrackingSidebar from '@/components/chat/TrackingSidebar';
 import BotChatInterface from '@/components/chat/bot/BotChatInterface';
@@ -21,31 +22,49 @@ const Chat: React.FC = () => {
     currentBotId,
     currentBot,
     isLoadingBot,
+    openFailure,
     setActiveBot,
     clearActiveConversation,
+    clearOpenFailure,
     isProgressSidebarVisible,
     setProgressSidebarVisible,
   } = useConversationStore();
   const { botId } = useParams();
   const { data: bots } = useChatBots();
+  const selected = bots?.find(bot => bot.id.toString() === botId);
+  const isInactive = selected?.isActive === false;
+  const isMissing = !!botId && !!bots && !selected;
+  const failure = openFailure && openFailure.botId === selected?.id ? openFailure : null;
 
   // Check if tracking is enabled for the current bot
   const isTrackingEnabled = isProgressTrackingConfigured(currentBot);
 
   useEffect(() => {
-    if (!botId) {
+    if (!botId || isInactive || isMissing) {
       if (currentBotId) {
         clearActiveConversation();
       }
       return;
     }
 
-    if (!bots || bots.length === 0 || isLoadingBot) return;
-    const selected = bots.find(b => b.id.toString() === botId);
-    if (selected && selected.id !== currentBotId) {
+    // A bot that could not be opened stays closed until the user tries again.
+    if (!selected || isLoadingBot || failure) return;
+    if (selected.id !== currentBotId) {
       setActiveBot(selected);
     }
-  }, [botId, bots, currentBotId, isLoadingBot, setActiveBot, clearActiveConversation]);
+  }, [
+    botId,
+    selected,
+    isInactive,
+    isMissing,
+    failure,
+    currentBotId,
+    isLoadingBot,
+    setActiveBot,
+    clearActiveConversation,
+  ]);
+
+  useEffect(() => clearOpenFailure, [botId, clearOpenFailure]);
 
   // Show loading while fetching user data
   if (isLoading) {
@@ -99,7 +118,23 @@ const Chat: React.FC = () => {
           <ChatHeader />
         </div>
 
-        {currentBotId ? (
+        {isMissing ? (
+          <BotUnavailable
+            title="This bot is not available to you"
+            reason="Choose another bot, or ask its creator for a subscription code."
+          />
+        ) : selected && isInactive ? (
+          <BotUnavailable
+            title={`${selected.title} is not available`}
+            reason="This bot is turned off. Choose another one."
+          />
+        ) : selected && failure ? (
+          <BotUnavailable
+            title={`${selected.title} could not be opened`}
+            reason={failure.reason}
+            onRetry={() => setActiveBot(selected)}
+          />
+        ) : currentBotId ? (
           <div className="min-h-0 flex-1 overflow-hidden">
             <BotChatInterface className="h-full" />
           </div>

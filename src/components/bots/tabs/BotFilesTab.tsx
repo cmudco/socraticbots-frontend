@@ -1,13 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { FILE_ERROR_MS, MAX_BOT_FILE_SIZE_MB } from '@/constants/botFiles';
 import { AlertCircle, Clock, Download, File, Info, Settings, Trash2, Upload } from 'lucide-react';
 
-import { useBotFiles, useRemoveBotFile, useUploadBotFiles } from '@/hooks/queries/useBotFiles';
+import {
+  useBotFiles,
+  useDownloadBotFile,
+  useRemoveBotFile,
+  useUploadBotFile,
+  useUploadingBotFiles,
+} from '@/hooks/queries/useBotFiles';
 import { useBot, useUpdateBot } from '@/hooks/queries/useBots';
 import { useUpdateChunkSettings } from '@/hooks/queries/useChunkSettings';
 import { useUser } from '@/hooks/queries/useUser';
-
-import { BotFile } from '@/services/botFiles.service';
 
 import { FileStatus } from '@/utils/fileStatus';
 import { toast } from '@/utils/toast';
@@ -37,14 +42,15 @@ const getFileIcon = (fileType: string) => {
 };
 
 const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
-  const [uploadingFiles, setUploadingFiles] = useState<File[]>([]);
   const [enablePolling, setEnablePolling] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: filesData, isLoading, error } = useBotFiles(botGroupId, botId, { enablePolling });
-  const uploadMutation = useUploadBotFiles();
+  const { mutate: uploadFile } = useUploadBotFile(botId);
+  const uploadingFiles = useUploadingBotFiles(botId);
   const removeMutation = useRemoveBotFile();
+  const downloadMutation = useDownloadBotFile();
   const updateChunkSettings = useUpdateChunkSettings();
   const user = useUser();
   const [chunkSize, setChunkSize] = useState<number>(1000);
@@ -135,61 +141,37 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
 
   const handleFilesSelected = useCallback(
     (fileList: FileList) => {
-      if (uploadMutation.isPending) {
-        console.warn('Upload already in progress, ignoring duplicate request');
-        return;
-      }
-
-      const validFiles = Array.from(fileList).filter(file => {
+      const files = Array.from(fileList);
+      const validFiles = files.filter(file => {
         const validTypes = ['.pdf', '.doc', '.docx', '.txt'];
         const extension = '.' + file.name.split('.').pop()?.toLowerCase();
-        return validTypes.includes(extension);
+        return validTypes.includes(extension) && file.size <= MAX_BOT_FILE_SIZE_MB * 1024 * 1024;
       });
 
-      if (validFiles.length !== fileList.length) {
-        alert('Some files were skipped. Only PDF, DOC, DOCX, and TXT files are supported.');
-      }
-
-      if (validFiles.length > 0) {
-        setUploadingFiles(validFiles);
-
-        // Create a proper FileList from validFiles
-        const dataTransfer = new DataTransfer();
-        validFiles.forEach(file => dataTransfer.items.add(file));
-        const properFileList = dataTransfer.files;
-
-        const effectiveChunkSize =
-          user && typeof user.chunkSize === 'number' ? user.chunkSize : chunkSize;
-        const effectiveOverlapSize =
-          user && typeof user.overlapSize === 'number' ? user.overlapSize : overlapSize;
-
-        uploadMutation.mutate(
-          {
-            botGroupId,
-            botId,
-            uploadData: {
-              files: properFileList,
-              chunkSize: effectiveChunkSize,
-              overlapSize: effectiveOverlapSize,
-            },
-          },
-          {
-            onSuccess: () => {
-              setUploadingFiles([]);
-              if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-              }
-            },
-            onError: error => {
-              console.error('Upload failed:', error);
-              setUploadingFiles([]);
-              alert('Upload failed. Please try again.');
-            },
-          }
+      const skippedNames = files.filter(file => !validFiles.includes(file)).map(({ name }) => name);
+      if (skippedNames.length > 0) {
+        toast.error(
+          `Skipped: ${skippedNames.join(', ')}. Only PDF, DOC, DOCX, and TXT files up to ${MAX_BOT_FILE_SIZE_MB} MB are supported.`,
+          FILE_ERROR_MS
         );
       }
+
+      const effectiveChunkSize =
+        user && typeof user.chunkSize === 'number' ? user.chunkSize : chunkSize;
+      const effectiveOverlapSize =
+        user && typeof user.overlapSize === 'number' ? user.overlapSize : overlapSize;
+
+      validFiles.forEach(file =>
+        uploadFile({
+          botGroupId,
+          botId,
+          file,
+          chunkSize: effectiveChunkSize,
+          overlapSize: effectiveOverlapSize,
+        })
+      );
     },
-    [botGroupId, botId, uploadMutation, user, chunkSize, overlapSize]
+    [botGroupId, botId, uploadFile, user, chunkSize, overlapSize]
   );
 
   const handleDrop = useCallback(
@@ -207,6 +189,8 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       handleFilesSelected(e.target.files);
+      // Choosing the same file again, after a failure, must count as a change.
+      e.target.value = '';
     }
   };
 
@@ -237,17 +221,6 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
     [botGroupId, botId, removeMutation]
   );
 
-  const handleDownloadFile = useCallback((file: BotFile) => {
-    // For now, we'll use the secure file URL
-    const downloadUrl = `/api/files/serve/${file.id}/`;
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, []);
-
   if (error) {
     return (
       <div className="space-y-6">
@@ -268,7 +241,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
       <div
         className={`rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
           dragActive ? 'border-primary bg-primary/10' : 'border-border hover:border-border/80'
-        } ${uploadMutation.isPending ? 'cursor-not-allowed opacity-50' : ''}`}
+        }`}
         onDragEnter={handleDragIn}
         onDragLeave={handleDragOut}
         onDragOver={handleDrag}
@@ -352,14 +325,13 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
           <Button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={uploadMutation.isPending}
             variant="outline"
             className="mt-2"
           >
             Choose files
           </Button>
           <p className="text-muted-foreground mt-1 text-xs">
-            Supports PDF, DOC, DOCX, TXT files (Max 10MB each)
+            Supports PDF, DOC, DOCX, TXT files (max {MAX_BOT_FILE_SIZE_MB} MB each)
           </p>
           <div className="text-muted-foreground mt-2 inline-flex items-center justify-center gap-1 text-xs">
             <span>
@@ -555,7 +527,9 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
                     <div className="flex items-center gap-1">
                       {file.status === FileStatus.PROCESSED && (
                         <Button
-                          onClick={() => handleDownloadFile(file)}
+                          type="button"
+                          onClick={() => downloadMutation.mutate({ botId, file })}
+                          disabled={downloadMutation.isPending}
                           variant="ghost"
                           size="sm"
                           className="h-8 w-8 p-0"
@@ -566,6 +540,7 @@ const BotFilesTab: React.FC<BotFilesTabProps> = ({ botGroupId, botId }) => {
                       )}
 
                       <Button
+                        type="button"
                         onClick={() => handleRemoveFile(file.id, file.name)}
                         disabled={removeMutation.isPending}
                         variant="ghost"

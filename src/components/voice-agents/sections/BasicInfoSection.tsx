@@ -76,7 +76,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             </SelectContent>
           </Select>
           <p className="text-muted-foreground text-xs">
-            Only active agents are visible to all users
+            Students who unlock this agent can use it once it is active
           </p>
         </div>
 
