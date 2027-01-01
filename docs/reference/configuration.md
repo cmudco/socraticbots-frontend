@@ -29,6 +29,9 @@ Vite compiles `VITE_*` values into the JavaScript bundle at build time, so:
 | `VITE_LOCAL_SENTRY_DSN`   | unset (Sentry off)                                              | Sentry DSN used only by `npm run dev`, to keep local errors out of the production project. Local events are stripped to a minimal payload and have no replay. Read in `src/lib/sentry.ts`. |
 | `VITE_SENTRY_ENVIRONMENT` | Vite mode (`development` or `production`)                       | Environment tag on Sentry events. Read in `src/lib/sentry.ts`.                                                                                                                             |
 
+The page loads pictures and sounds only from its own site and `VITE_DARE_SOCKET_URL`, which
+`vite.pictures.ts` writes into it at build time.
+
 ## Local example
 
 ```bash

@@ -20,6 +20,7 @@ reads `vite.config.ts`, so the `@/` import alias works in tests.
 | `botEditPage.test.tsx`            | Unsaved edits survive a refresh; a refused save says which field and why      |
 | `botFileUpload.test.tsx`          | Files upload one at a time, and a failed one is named                         |
 | `chatOpenBot.test.tsx`            | Opening a bot from a link, and one that is inactive or refused                |
+| `messagePictures.test.tsx`        | Pictures on other sites show as links and are not loaded                      |
 | `postLoginRedirect.test.ts`       | Returning to the original page after login or voice sign-up                   |
 | `progressSocket.test.ts`          | Progress-tracking results on the chat socket, including conversation switches |
 | `sessionOutcomeUI.test.tsx`       | The ending reason shown after a voice session                                 |

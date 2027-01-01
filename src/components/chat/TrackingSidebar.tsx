@@ -16,6 +16,7 @@ import { useIsProgressStreaming, useProgressTokens } from '@/stores/core/websock
 
 import { isProgressTrackingConfigured } from '@/utils/progressTracking';
 
+import Picture from '@/components/chat/shared/Picture';
 import { Badge } from '@/components/ui/badge';
 
 const TrackingSidebar: React.FC = () => {
@@ -131,6 +132,7 @@ const TrackingSidebar: React.FC = () => {
                       <div className="prose prose-sm prose-slate max-w-none">
                         <ReactMarkdown
                           components={{
+                            img: Picture,
                             h1: ({ children }) => (
                               <h1 className="border-secondary from-secondary/10 to-secondary/5 text-foreground mb-4 flex items-center rounded-lg border-l-4 bg-gradient-to-r p-3 text-base font-bold">
                                 <TrendingUp className="text-secondary-foreground mr-2 h-4 w-4 flex-shrink-0" />
