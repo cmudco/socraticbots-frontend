@@ -19,6 +19,8 @@ import type { Components, ExtraProps } from 'streamdown';
 
 import { normalizeMathDelimiters, stripSandboxLinks } from '@/utils/markdown';
 
+import Picture from './Picture';
+
 interface MessageMarkdownProps {
   content: string;
   /** Shows the streaming caret and finishes incomplete markdown as it arrives. */
@@ -76,6 +78,7 @@ const link =
 
 const basicComponents = (inverted: boolean): Components => ({
   ...listComponents,
+  img: Picture,
   // Typography's prose color would override the bubble's on-primary text.
   p: ({ children }) => (
     <p
@@ -123,6 +126,7 @@ const fullComponents = (size: 'sm' | 'base'): Components => ({
     </p>
   ),
   a: link('break-all'),
+  img: Picture,
 });
 
 const MessageMarkdown: React.FC<MessageMarkdownProps> = ({

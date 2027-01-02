@@ -63,7 +63,8 @@ client-side routing (`/chat/42`, `/public-deployment/bot/7`, and so on).
 ### nginx
 
 Copy the repo's `nginx-security-headers.conf` to `/etc/nginx/security-headers.conf`. Its content policy
-allows any `https:` and `wss:` backend; narrow `connect-src` to yours if you like.
+allows any `https:` and `wss:` backend; narrow `connect-src` to yours if you like. On every host, the
+built page itself loads pictures and sounds only from its own site and `VITE_DARE_SOCKET_URL`.
 
 ```nginx
 # Hashed assets never change; cache them for a year. Never cache index.html, so new builds show up.
